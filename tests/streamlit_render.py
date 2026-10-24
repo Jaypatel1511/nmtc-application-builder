@@ -106,26 +106,50 @@ def texts(at) -> list:
 
 
 def html_bodies(at) -> list:
-    """Bodies of every ``st.html`` element (fix round 2). AppTest has no
-    ``at.html`` accessor -- on streamlit 1.50 and 1.64 alike it reports the
-    element as an ``UnknownElement`` of type "html" whose proto carries the
-    body -- so it is read off the element tree. No page uses st.html today;
-    this is so the first one that does is scanned rather than invisible."""
+    """Bodies of every ``st.html`` element (fix round 2). No page uses
+    st.html today; this is so the first one that does is scanned rather than
+    invisible.
+
+    The node is selected by what it IS -- element type "html" carrying an
+    ``Html`` proto -- never by the AppTest wrapper class, because the wrapper
+    changed under us: streamlit <= 1.65 reports st.html as an
+    ``UnknownElement`` (no ``at.html`` accessor), while 1.66.0 (PR #17280)
+    added a typed ``Html`` element and ``at.html``. The proto and its
+    ``body`` field are identical on both sides. Matching on the class name
+    made this return ``[]`` on 1.66 -- silently, for every page.
+
+    Where ``at.html`` exists, the walk must agree with it; a disagreement is
+    raised rather than resolved, so the next wrapper change fails here
+    instead of blinding the scan."""
     bodies = []
+    seen = 0
 
     def walk(node):
+        nonlocal seen
         children = getattr(node, "children", None)
         if not isinstance(children, dict):
             return
         for child in children.values():
-            if (type(child).__name__ == "UnknownElement"
-                    and getattr(child, "type", None) == "html"):
-                body = getattr(child.proto, "body", "")
+            proto = getattr(child, "proto", None)
+            if (getattr(child, "type", None) == "html"
+                    and getattr(getattr(proto, "DESCRIPTOR", None),
+                                "name", None) == "Html"):
+                seen += 1
+                body = proto.body
                 if isinstance(body, str) and body.strip():
                     bodies.append(body)
             walk(child)
 
     walk(at._tree)
+    accessor = getattr(type(at), "html", None)
+    if accessor is not None:
+        typed = len(at.html)
+        if typed != seen:
+            raise AssertionError(
+                f"html_bodies walked {seen} st.html element(s) but AppTest's "
+                f"at.html reports {typed}; the element tree changed shape -- "
+                f"fix the walk before trusting the scan"
+            )
     return bodies
 
 

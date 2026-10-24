@@ -65,6 +65,12 @@ _VERSION_RE = re.compile(r"(?<![\w.])(1\.\d+\.\d+)(?![\w.])")
 _NOT_OUR_RELEASES = {
     "1.6.1":  "mkdocs, whose METADATA declares markdown>=3.3.6",
     "1.36.0": "streamlit floor",
+    "1.66.0": (
+        "the Streamlit release (2026-10-14, PR #17280) whose AppTest added a "
+        "typed Html element and an at.html accessor, replacing the "
+        "UnknownElement that tests/streamlit_render.py::html_bodies matched "
+        "by class name -- which made the st.html scan return [] silently"
+    ),
     "1.28.0": (
         "the Streamlit FLOOR in streamlit_app/requirements.txt, named by "
         "1.5.3 T3's ruling on why that floor is the exposure the equality pin "
