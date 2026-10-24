@@ -673,9 +673,9 @@ def next_hard_deadline(today=None):
 #: Federal Register search for corrections to the NOAA, and the Step 3: Award
 #: Announcement page (RECHECK_ITEMS item 6). The retrieval evidence is older and
 #: lives in its own constants: the NOAA's Table 1 was read row by row from the
-#: Federal Register's raw-text endpoint on 2026-09-16 (``tests/noaa_2026_
-#: 18883_table_1.txt``), and the CY 2026 Application PDF was retrieved and
-#: read on ``UPCOMING_APPLICATION_RETRIEVED_DATE``. The note says which kind
+#: Federal Register's raw-text endpoint on 2026-09-16 (the excerpt beside
+#: ``tests/test_noaa_table_1``), and the CY 2026 Application PDF was retrieved
+#: and read on ``UPCOMING_APPLICATION_RETRIEVED_DATE``. The note says which kind
 #: of evidence each date is rather than collapsing them.
 #:
 #: HISTORY, NOT CURRENT STATE (1.6.5): 1.6.4 set this to 2026-09-16, the

@@ -831,3 +831,46 @@ def test_the_wrap_proof_refuses_a_substring_that_renders_beside_its_parent(rende
                 wrapped_fragments({ln for ln in set.intersection(*rendered_lines.values())
                                    if _is_prose(ln)} - allow, allow).items())
     _assert_every_absorption_is_a_wrap(dict([real]))
+
+
+def test_no_allowlist_justification_quotes_a_stale_verification_date():
+    """1.7.4 (round-close methodology v1/v2 §3g, carried item N4).
+
+    Three round-provenance justifications carried BOTH ``LAST_VERIFIED =
+    2026-10-08`` and the R1 quotation "as of September 17, 2026 this tool had
+    not found ..." -- two verification dates in one row, one of them stale
+    since 1.7.3. So: every ``LAST_VERIFIED = <date>`` a justification states,
+    in every allowlist beside this file, is the constant's current value
+    (``lv_bump.py`` moves them with it), and no justification quotes "as of
+    <Month D, YYYY> this tool" -- the rendered item-6 wording is referred to
+    through ``_us_date(LAST_VERIFIED)``, never by a typed date.
+    """
+    import glob
+    from nmtcapp.renderers import _round_provenance as rp
+
+    here = os.path.dirname(os.path.abspath(__file__))
+    paths = sorted(glob.glob(os.path.join(here, "*allowlist*.txt")))
+    assert len(paths) >= 3, f"found only {len(paths)} allowlists beside tests/"
+    wrong, quoted = [], []
+    lv_seen = 0
+    for path in paths:
+        with open(path, encoding="utf-8") as fh:
+            for number, raw in enumerate(fh, start=1):
+                if raw.lstrip().startswith("#") or raw.count(" | ") < 2:
+                    continue
+                justification = raw.split(" | ", 2)[1]
+                for value in re.findall(r"LAST_VERIFIED = (\d{4}-\d{2}-\d{2})",
+                                        justification):
+                    lv_seen += 1
+                    if value != rp.LAST_VERIFIED:
+                        wrong.append(f"{os.path.basename(path)}:{number} {value}")
+                if re.search(r"as of [A-Z][a-z]+ \d{1,2}, \d{4} this tool",
+                             justification):
+                    quoted.append(f"{os.path.basename(path)}:{number}")
+    assert lv_seen, "no justification states LAST_VERIFIED: the scan is broken"
+    assert not wrong, (
+        f"justification(s) state a LAST_VERIFIED that is not {rp.LAST_VERIFIED}: "
+        f"{wrong}. Bump LAST_VERIFIED with lv_bump.py, which moves these with it.")
+    assert not quoted, (
+        f"justification(s) quote a typed verification date ('as of <date> this "
+        f"tool'): {quoted}. Refer to the rendering through _us_date(LAST_VERIFIED).")
