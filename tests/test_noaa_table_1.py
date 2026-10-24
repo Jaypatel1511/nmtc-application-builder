@@ -53,10 +53,17 @@ WHAT THIS MODULE ASSERTS, AND WHY EACH HALF IS NEEDED
      Registration -- miss it and AMIS will not accept the application at all)
      was not in the note and nothing could say so.
 
-  4. FAILS CLOSED. When no filing deadline is still ahead, the note describes
-     a closed round and needs rewriting. ``next_hard_deadline`` already fails
-     closed on ``None``; the gate here must too, or a note whose every date is
-     behind it passes quietly with an empty "still ahead" list.
+  4. THE PHASE IS STATED, NOT FAILED ON (1.7.4). Through 1.7.3 this
+     direction failed closed whenever no filing deadline was ahead, because
+     the note had no closed-round rendering. It has one now, so the gate
+     checks it instead: paragraph 0 states the open clause alone through the
+     application-deadline date and the dated "HAS PASSED as of" clause alone
+     after it (direction 7); no sentence claims the Fund has stopped
+     accepting anything; the prior-Allocatee reading is attributed and scoped
+     (direction 8, plus the typed P3 heading); a row due today is in its own
+     group and no every-passed lead renders while a row is due (direction 9);
+     no award timing in any spelling (direction 10); and paragraph 0 is dated
+     with no "remain at" phrasing (direction 11).
 
   5. The prose MOVES across a deadline boundary, AND IN THE RIGHT DIRECTION.
      "The only deadline you can still miss" was a typed sentence through
@@ -214,12 +221,64 @@ _PRIOR_STATUS_WORDS = {
                     "amendment date is still ahead"),
     (False, False): "both of those dates have passed",
 }
+#: THE ROUND-CLOSE FIXTURES (1.7.4), TYPED HERE AND NOT IMPORTED, so a
+#: renderer edit cannot move both sides of a comparison at once.
+_OPEN_P0_MARKER = "with applications due 5:00 p.m. ET on November 10, 2026"
+_CLOSED_P0_MARKERS = (
+    "THE APPLICATION DEADLINE IN TABLE 1 OF THE NOAA, 5:00 p.m. ET on "
+    "November 10, 2026, HAS PASSED as of",
+    "This tool states no award date and no award outcome",
+)
+_FORBIDDEN_CLOSURE_CLAIMS = (
+    "window has closed", "window is closed", "no longer accept",
+    "applications are closed", "round has closed", "round is closed",
+)
+_AWARD_TIMING = re.compile(
+    r"\bawards?\b[^.;]{0,80}?\b(?:expected|anticipat\w*|announc\w*|will be|"
+    r"scheduled|next year|spring|summer|fall|autumn|winter|later this year)\b",
+    re.IGNORECASE)
+#: RB1. A binding verb whose object is a prior Allocatee, "you", or a
+#: universal over Allocatees, inside one sentence (no "." crossed).
+_BINDING_CLAIM = re.compile(
+    r"\b(?:binds?|binding|bound|obligat\w*|appl(?:y|ies)\s+to|requires?)\b"
+    r"[^.;:]{0,60}?\b(?:you|prior\s+allocatees?|(?:every|all|each|any)\s+"
+    r"(?:prior\s+)?allocatees?)\b",
+    re.IGNORECASE)
+_ATTRIBUTION = "as this tool reads it"
+_ELIGIBILITY_READING = re.compile(
+    r"eligibility conditions?\b[^.;]{0,40}?\bon an? [^.;]{0,30}?applicant",
+    re.IGNORECASE)
+_AUDIENCE_SENTENCE_RE = re.compile(
+    r"The rows? dated (?P<dates>.+?) (?:is|are) tagged for prior Allocatees "
+    r"because section III\.A\.6\(a\) of the NOAA, as this tool reads it, "
+    r"makes (?:it an eligibility condition|them eligibility conditions) on a "
+    r"CY 2026 applicant that is a prior Allocatee\.")
+_DECAYING_LOCATION = ("remain available", "remain at", "remains at",
+                      "still available at", "still at")
+_ALL_PASSED_LEAD = "DEADLINE IN TABLE 1 OF THE NOAA HAS PASSED AS OF THE EASTERN"
+_DUE_TODAY_LEAD = "THE DEADLINE DATE IS TODAY,"
+#: EN1 (build edit-check). Paragraph 3's heading, TYPED, exactly. The RB1 fix
+#: was this scope -- "APPLYING IN CY 2026" -- and deleting it passed every
+#: other direction (measured by the edit-check: 13 passed), because no verb
+#: in direction 8's list is in the heading any more.
+_P3_HEADING = ("AND IF YOU ARE A PRIOR ALLOCATEE APPLYING IN CY 2026, TABLE 1 "
+               "SETS DATES OF ITS OWN:")
+#: EN1. The scope every attributed eligibility reading must carry, typed.
+#: "as this tool reads it" alone is not enough: an ATTRIBUTED but UNIVERSAL
+#: reading ("... makes eligibility conditions on every prior Allocatee") is
+#: exactly the B2 scope error, and it passed v2.1's D8 (edit-check, measured).
+_ELIGIBILITY_SCOPE = "a CY 2026 applicant that is a prior Allocatee"
+#: Any sentence that states the eligibility-condition reading at all, with or
+#: without "on an applicant" after it.
+_ELIGIBILITY_MENTION = re.compile(
+    r"\beligibility conditions?\b|\bconditions? of eligibility\b", re.IGNORECASE)
 #: Paragraph 4's count sentence. Mutation MB -- ``len(ahead) - 1`` -- rendered
 #: "9 of the 10 ... are still ahead" above a list of ten and passed every live
-#: gate, because the lists were checked and the count never was.
+#: gate, because the lists were checked and the count never was. Since 1.7.4
+#: it counts rows strictly AFTER today and says so.
 _COUNT_SENTENCE = re.compile(
     r"\b(?P<ahead>\d+) of the (?P<total>\d+) deadlines in Table 1 "
-    r"(?P<verb>is|are) still ahead\b"
+    r"(?P<verb>is|are) still ahead after today\b"
 )
 #: The audience tag ``_row_item`` appends to a prior-Allocatee row.
 _PRIOR_TAG = "[prior Allocatees]"
@@ -397,6 +456,39 @@ def _still_ahead_section(paragraph: str) -> str:
     return paragraph.split(marker, 1)[0]
 
 
+def _p3_heading_problems(paragraphs, today) -> list:
+    """EN1 (1.7.4 build): paragraph 3 OPENS with the typed heading, exactly.
+
+    The RB1 fix scoped the heading to a prior Allocatee APPLYING IN CY 2026.
+    Direction 8's verb class cannot see that scope being removed -- the
+    heading carries no binding verb any more -- so the scope is pinned as
+    text. Same on every date: paragraph 3's heading has no date branch.
+    """
+    p3 = paragraphs[rp.PRIOR_ALLOCATEE_PARAGRAPH_INDEX]
+    if not p3.startswith(_P3_HEADING):
+        return [f"paragraph 3 on {today} does not open with the typed heading "
+                f"{_P3_HEADING!r}; it opens {p3[:len(_P3_HEADING) + 20]!r}"]
+    return []
+
+
+def _eligibility_scope_problems(note, today) -> list:
+    """EN1 (1.7.4 build): every sentence stating the section III.A.6(a)
+    eligibility-condition reading is attributed AND names its scope, typed:
+    "a CY 2026 applicant that is a prior Allocatee". The attribution token
+    alone was satisfied by an attributed but UNIVERSAL reading.
+    """
+    problems = []
+    for sentence in re.split(r"(?<=[.:;])\s+", note):
+        if not _ELIGIBILITY_MENTION.search(sentence):
+            continue
+        if _ATTRIBUTION not in sentence or _ELIGIBILITY_SCOPE not in sentence:
+            problems.append(
+                f"on {today} an eligibility-condition reading is not both "
+                f"attributed ({_ATTRIBUTION!r}) and scoped to "
+                f"{_ELIGIBILITY_SCOPE!r}: {sentence[:200]!r}")
+    return problems
+
+
 def _note_problems(today: _dt.date) -> list:
     """Every way the note disagrees with Table 1 on ``today``. Empty is green."""
     problems = []
@@ -515,8 +607,13 @@ def _note_problems(today: _dt.date) -> list:
                 )
 
     # Direction 5: paragraph 4's COUNT equals the number of rows still ahead.
-    ahead_rows = [row for row in rp.NOAA_TABLE_1 if _iso(row.iso) >= today]
+    ahead_rows = [row for row in rp.NOAA_TABLE_1 if _iso(row.iso) > today]
     count = _COUNT_SENTENCE.search(deadlines_para)
+    if not ahead_rows and count is not None:
+        problems.append(
+            f"paragraph 4 states a count ({count.group(0)!r}) on {today} when "
+            "no row falls after it; the lead must be the due-today or "
+            "every-passed shape")
     if ahead_rows and count is None:
         problems.append(
             f"paragraph 4 carries no 'N of the M deadlines in Table 1 are "
@@ -563,19 +660,106 @@ def _note_problems(today: _dt.date) -> list:
                 f"{'lacks' if to_prior else 'carries'} the {_PRIOR_TAG!r} tag"
             )
 
-    # Fail closed. AND THE SEAM THIS LEAVES, DUE BEFORE 2026-11-11 (hostile
-    # audit F5, carried): from 11 Nov 2026 to 14 Jan 2027 paragraph 4 will
-    # say "2 of the 10 deadlines in Table 1 are still ahead" -- the two
-    # January prior-Allocatee rows -- while next_hard_deadline() is None and
-    # this line reports a closed round. Both are true on those days and they
-    # do not agree on what the reader should do. Not wrong today; the note
-    # must be rewritten for that window before it arrives, and this gate is
-    # what will say so on the morning of the 11th.
-    if rp.next_hard_deadline(today) is None:
-        problems.append(
-            f"every filing deadline in Table 1 is behind {today}: the note "
-            "describes a CLOSED round and must be rewritten, not rendered"
-        )
+    # Direction 7 (1.7.4; replaces 1.7.3's fail-closed clause on
+    # next_hard_deadline() is None): paragraph 0 states the phase the date is
+    # in, and the phase is computed HERE from the typed deadline, not read
+    # from rp.application_deadline_passed. Closed = the dated Table 1 clause;
+    # never "window closed" or any claim about what the Fund accepts.
+    p0 = paragraphs[0]
+    closed = _iso(rp.APPLICATION_DEADLINE) < today
+    if closed:
+        for marker in _CLOSED_P0_MARKERS:
+            if marker not in p0:
+                problems.append(f"paragraph 0 lacks {marker!r} on {today}, "
+                                "after the Table 1 application deadline")
+        if _OPEN_P0_MARKER in p0:
+            problems.append(f"paragraph 0 still says {_OPEN_P0_MARKER!r} on {today}")
+    else:
+        if _OPEN_P0_MARKER not in p0:
+            problems.append(f"paragraph 0 lacks {_OPEN_P0_MARKER!r} on {today}")
+        for marker in _CLOSED_P0_MARKERS:
+            if marker in p0:
+                problems.append(f"paragraph 0 says {marker!r} on {today}, "
+                                "before the deadline has passed")
+    for banned in _FORBIDDEN_CLOSURE_CLAIMS:
+        if banned.lower() in note.lower():
+            problems.append(f"the note says {banned!r}: a claim about the "
+                            "Fund's acceptance of applications, not a dated "
+                            "fact about Table 1")
+    # Direction 8 (1.7.4; methodology v2/v2.1, B2 and RB1 rulings): TEXT ONLY.
+    # (a) Wherever the note says who the prior-Allocatee rows bind, it must be
+    #     in the ATTRIBUTED form -- "as this tool reads it" -- and scoped to a
+    #     CY 2026 applicant. (b) ANY sentence that uses a binding verb
+    #     (bind/binds/bound/obligat*/appl(y|ies) to/require(s)) with a prior
+    #     Allocatee, "you" or "every/all/each ... Allocatee" as its object, and
+    #     does not carry the attribution inside the same sentence, is refused.
+    #     Generalises past exact phrases: it caught the shipped P3 heading
+    #     "TABLE 1 BINDS YOU" (1.7.3), which v2's three-string list missed.
+    #     It does NOT read NoaaDeadline.audience (an unverified premise).
+    for sentence in re.split(r"(?<=[.:;])\s+", note):
+        if _BINDING_CLAIM.search(sentence) and _ATTRIBUTION not in sentence:
+            problems.append(f"unattributed binding claim: {sentence[:160]!r}")
+        # (c) the III.A.6(a) READING itself -- "eligibility condition(s) on a
+        #     ... applicant" -- is a claim about who the rows bind even with
+        #     no binding verb; it too must be attributed (v2.1 RB1c, measured:
+        #     stripping "as this tool reads it" from P3 passed (a)/(b)).
+        if _ELIGIBILITY_READING.search(sentence) and _ATTRIBUTION not in sentence:
+            problems.append(f"unattributed III.A.6(a) reading: {sentence[:160]!r}")
+    # (EN1) the typed P3 heading, and the typed scope of every eligibility
+    # reading. Separate functions so each has its own named test below.
+    problems.extend(_p3_heading_problems(paragraphs, today))
+    problems.extend(_eligibility_scope_problems(note, today))
+    listed_ahead = _still_ahead_section(deadlines_para)
+    if today >= _iso(rp.APPLICATION_DEADLINE) and _PRIOR_TAG in listed_ahead:
+        if _AUDIENCE_SENTENCE_RE.search(deadlines_para) is None:
+            problems.append(f"paragraph 4 on {today} lists [prior Allocatees] "
+                            "rows ahead without the attributed reading")
+    # RN1: the attributed sentence names ONLY the dates of the rows it is
+    # about -- the prior-Allocatee rows after the application deadline that
+    # are still ahead or due -- never a row on or before it.
+    m = _AUDIENCE_SENTENCE_RE.search(deadlines_para)
+    if m:
+        named = set(m.group("dates").replace(" and ", "|").split("|"))
+        want = {rp._us_date(r.iso) for r in rp.NOAA_TABLE_1
+                if r.audience == rp.AUDIENCE_PRIOR_ALLOCATEE
+                and _iso(r.iso) > _iso(rp.APPLICATION_DEADLINE)
+                and _iso(r.iso) >= today}
+        if named != want:
+            problems.append(f"the attributed sentence on {today} names "
+                            f"{sorted(named)}; the rows it covers are {sorted(want)}")
+    # Direction 10 (audit L2): no award TIMING in any spelling, with or
+    # without a year. The year gate (direction 1) is blind to "next year".
+    for m in _AWARD_TIMING.finditer(note):
+        problems.append(f"the note states award timing: {m.group(0)!r}")
+    # Direction 11 (audit N6/N1): paragraph 0 carries the generation date,
+    # and no paragraph says where materials "remain" -- only where they
+    # "were published", dated.
+    if f"As of {when} (Eastern)" not in paragraphs[0]:
+        problems.append(f"paragraph 0 does not carry the Eastern date {when}")
+    for decaying in _DECAYING_LOCATION:
+        if re.search(rf"\b{re.escape(decaying)}\b", note, re.IGNORECASE):
+            problems.append(f"the note says {decaying!r}: a present-tense "
+                            "claim about a page this package cannot watch")
+    remaining = [r for r in rp.NOAA_TABLE_1 if _iso(r.iso) >= today]
+    # Direction 9: no "everything has passed" lead while any row is due today
+    # or later, and every due-today row is in the due-today group.
+    due = [r for r in rp.NOAA_TABLE_1 if _iso(r.iso) == today]
+    if remaining and _ALL_PASSED_LEAD in deadlines_para:
+        problems.append(f"paragraph 4 says {_ALL_PASSED_LEAD!r} on {today} "
+                        f"while {len(remaining)} row(s) are due on or after it")
+    if due:
+        group = deadlines_para.split(_DUE_TODAY_LEAD, 1)
+        if len(group) != 2:
+            problems.append(f"paragraph 4 has no due-today group on {today}")
+        else:
+            seg = group[1].split("Already passed", 1)[0]
+            for r in due:
+                if r.description not in seg:
+                    problems.append(f"row {r.description!r} is due on {today} "
+                                    "and is not in the due-today group")
+    elif _DUE_TODAY_LEAD in deadlines_para:
+        problems.append(f"paragraph 4 has a due-today group on {today}, when "
+                        "no row is due")
     return problems
 
 
@@ -595,27 +779,23 @@ def test_the_note_agrees_with_table_1_today():
     "2026-09-23",   # three rows passed, seven ahead
     "2026-10-07",   # registration passed
     "2026-11-10",   # the application deadline day itself
+    "2026-11-11", "2027-01-06", "2027-01-07", "2027-01-08",
+    "2027-01-13", "2027-01-14", "2027-01-15",
 ])
 def test_the_note_agrees_with_table_1_on_every_side_of_every_boundary(iso):
     problems = _note_problems(_iso(iso))
     assert not problems, f"on {iso}:\n  " + "\n  ".join(problems)
 
 
-def test_the_gate_fails_closed_after_the_last_filing_deadline():
-    """THE CONTROL. The same function, one day past 10 Nov 2026, goes red.
-
-    The two January 2027 rows are still ahead on that day, so a gate that
-    only checked "is everything ahead named?" would pass with two rows named
-    and the application deadline behind it. That is the quiet pass this
-    exists to refuse.
-    """
+def test_the_gate_fails_closed_after_the_last_filing_deadline(monkeypatch):
+    """THE CONTROL, redefined (round-close v2): the day after 10 Nov 2026,
+    paragraph 0 reverted to the OPEN wording must be red by direction 7."""
     day_after = _iso(rp.APPLICATION_DEADLINE) + _dt.timedelta(days=1)
+    open_p0 = rp.round_provenance_paragraphs(today=_iso(rp.APPLICATION_DEADLINE))[0]
+    _with_paragraph_edited(monkeypatch, 0, lambda p: open_p0)
     problems = _note_problems(day_after)
-    assert any("CLOSED round" in p for p in problems), (
-        f"on {day_after} the gate reported {problems!r} and did not fail "
-        "closed. next_hard_deadline() is None on that date; the note "
-        "describes a closed round and the gate must say so."
-    )
+    assert any("paragraph 0 lacks" in p for p in problems), problems
+    assert any("still says" in p for p in problems), problems
 
 
 def test_a_typed_date_that_is_not_in_the_table_is_caught(monkeypatch):
@@ -789,17 +969,21 @@ def test_the_note_moves_across_the_certification_deadline():
 def test_each_row_is_ahead_on_its_day_and_passed_the_day_after():
     """Day-level semantics, the same as ``next_hard_deadline``: the deadline
     day itself is still ahead; the day after, it has passed."""
+    checked = []
     for row in rp.NOAA_TABLE_1:
         on_the_day = _iso(row.iso)
         day_after = on_the_day + _dt.timedelta(days=1)
-        if rp.next_hard_deadline(day_after) is None:
-            continue    # the closed-round branch; covered by the control above
         ahead = _still_ahead_section(
             rp.round_provenance_paragraphs(today=on_the_day)[rp.DEADLINES_PARAGRAPH_INDEX])
         gone = _still_ahead_section(
             rp.round_provenance_paragraphs(today=day_after)[rp.DEADLINES_PARAGRAPH_INDEX])
         assert row.description in ahead, (row.description, on_the_day)
         assert row.description not in gone, (row.description, day_after)
+        checked.append(row)
+    # NO ROW IS SKIPPED (round-close v2). Through 1.7.3 a `continue` exempted
+    # the three rows on or after 10 Nov 2026 -- the ones that matter most.
+    assert checked == list(rp.NOAA_TABLE_1), (
+        f"checked {len(checked)} of {len(rp.NOAA_TABLE_1)} Table 1 rows")
 
 
 def test_the_default_today_is_the_eastern_date():
@@ -830,3 +1014,47 @@ def test_the_note_and_its_paragraphs_take_the_same_today():
     today = _iso("2026-10-01")
     assert rp.round_provenance_note(today=today) == " ".join(
         rp.round_provenance_paragraphs(today=today))
+
+
+def test_the_eligibility_reading_covers_only_the_january_rows():
+    """v2.1 RN1: the rows the attributed III.A.6(a) sentence may name are
+    selected BY DATA -- prior-Allocatee rows dated after the application
+    deadline -- and that selection is exactly rows 9 and 10. Rows 3, 5, 6
+    (prior-Allocatee submission deadlines on or before it) are excluded.
+    Typed expectation, not derived: a selector change must land here."""
+    got = [(r.iso, r.description) for r in rp.eligibility_condition_rows()]
+    assert got == [
+        ("2027-01-07", rp.QEI_ISSUANCE_ROW.description),
+        ("2027-01-14", rp.REPORT_QEIS_ROW.description),
+    ], got
+
+
+#: The dates EN1's two named checks run at: both sides of every 1.7.4 seam.
+_EN1_DATES = ["2026-09-16", "2026-11-10", "2026-11-11", "2027-01-07",
+              "2027-01-14", "2027-01-15"]
+
+
+@pytest.mark.parametrize("iso", _EN1_DATES)
+def test_paragraph_3_opens_with_the_typed_heading(iso):
+    """EN1 (1.7.4 build edit-check). Deleting "APPLYING IN CY 2026" from the
+    heading -- the smallest regression of the RB1 fix -- passed direction 8
+    (13 passed, measured by the edit-check). The heading is typed in this
+    file, so that edit turns THIS test red by name."""
+    problems = _p3_heading_problems(
+        rp.round_provenance_paragraphs(today=_iso(iso)), _iso(iso))
+    assert not problems, problems
+
+
+@pytest.mark.parametrize("iso", _EN1_DATES)
+def test_every_eligibility_reading_is_attributed_and_scoped(iso):
+    """EN1 (1.7.4 build edit-check). "as this tool reads it, makes
+    eligibility conditions on every prior Allocatee" carried the attribution
+    token and passed direction 8 -- attributed, and universal, which is the
+    B2 scope error. Every sentence stating the reading must carry the typed
+    scope "a CY 2026 applicant that is a prior Allocatee" as well."""
+    day = _iso(iso)
+    note = rp.round_provenance_note(today=day)
+    assert _ELIGIBILITY_MENTION.search(note), (
+        f"precondition: the note on {iso} states the eligibility reading")
+    problems = _eligibility_scope_problems(note, day)
+    assert not problems, problems
