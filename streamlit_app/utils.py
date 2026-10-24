@@ -49,9 +49,11 @@ from nmtcapp.renderers._round_provenance import UPCOMING_ROUND
 #: Read from ``_round_provenance.UPCOMING_ROUND`` rather than typed, so this
 #: cannot become the next "CY2025": a literal here would drift the moment the
 #: Fund opens a round, and drift is how a demo ends up naming a round nobody
-#: ran. What it names today is CY 2026 — its NOAA published 15 Sep 2026,
-#: applications due 10 Nov 2026, and the round a CDE using this tool would
-#: in fact enter.
+#: ran. What it names is CY 2026 — the round whose NOAA (published 15 Sep
+#: 2026) the note's CY 2026 facts describe. The demo is a fictional worked
+#: example, so the label stays true after that round's Table 1 application
+#: deadline passes; whether a later release should relabel it is an open
+#: question recorded in the 1.7.4 CHANGELOG entry.
 SAMPLE_APPLICATION_ROUND = UPCOMING_ROUND
 
 # ---------------------------------------------------------------------------

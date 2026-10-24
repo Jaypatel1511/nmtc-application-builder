@@ -588,6 +588,10 @@ def scan() -> list:
 # ---------------------------------------------------------------------------
 
 ROUND_STATUS_CLAIMS = {
+    # streamlit_app/utils.py [#]
+    "What it names is CY 2026 — the round whose NOAA (published 15 Sep 2026) the note's CY 2026 facts describe.":
+        (('NOAA', True),),
+
     # nmtcapp/renderers/_round_provenance.py
     '* none after, one due today: "NO CY 2026 DEADLINE ...':
         (),
@@ -950,10 +954,6 @@ ROUND_STATUS_CLAIMS = {
     # nmtcapp/renderers/_round_provenance.py
     'What is left is arithmetic on two dates the NOAA does state: the AMIS window closed, and the as-of date has arrived.':
         (),
-
-    # streamlit_app/utils.py [#]
-    'What it names today is CY 2026 — its NOAA published 15 Sep 2026, applications due 10 Nov 2026, and the round a CDE using this tool would in fact enter.':
-        (("NOAA", True),),
 
     # nmtcapp/renderers/_round_provenance.py [#]
     '``NOAA_PUBLICATION_DATE`` is an AS-OF date: it fixes whose certification counts, and no reader can act on it on the day.':
