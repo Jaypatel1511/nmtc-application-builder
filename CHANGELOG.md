@@ -5,6 +5,129 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.7.4] — UNRELEASED
+
+**PATCH. THE ROUND CLOSE: THE NOTE HAS A RENDERING FOR THE DAY AFTER THE CY
+2026 APPLICATION DEADLINE.** No threshold, weight, band, gate, grade or score
+moves; no Table 1 date, allocation figure or URL moves; `LAST_VERIFIED` is
+not moved by this build (it is moved on the release day by
+`scripts/lv_bump.py`, below). Methodology: round-close v2 with the v2.1
+delta, hostile-audited (v1 FIX FIRST → v2 re-audit FIX FIRST → v2.1
+edit-check SHIP).
+
+### What a user sees move
+
+* **Paragraph 0 is dated**, in both branches: "As of {date} (Eastern), this
+  tool encodes …". A saved Word or PDF file, a circulated workbook and the
+  docs sample now say which day they describe.
+* **From the day after the Table 1 application deadline (2026-11-11 ET)**
+  paragraph 0 states only the dated fact: "THE APPLICATION DEADLINE IN TABLE
+  1 OF THE NOAA, 5:00 p.m. ET on November 10, 2026, HAS PASSED as of
+  {date} (Eastern). This tool states no award date and no award outcome for
+  the CY 2026 round." It never says the window "has closed" or that
+  applications are "no longer accepted": the Fund can extend a deadline, and
+  an extension leaves this sentence understated, not false. Paragraph 1
+  says the CY 2026 materials "were published at {Step 2: Apply} (confirmed
+  {LAST_VERIFIED})", never that they "remain" there.
+* **Paragraph 3's heading is scoped**: "AND IF YOU ARE A PRIOR ALLOCATEE
+  APPLYING IN CY 2026, TABLE 1 SETS DATES OF ITS OWN". It said "TABLE 1
+  BINDS YOU", to every prior Allocatee. The section III.A.6(a)
+  eligibility-condition reading is attributed: "as this tool reads it".
+* **Paragraph 4** counts rows strictly after today ("N of the 10 deadlines
+  in Table 1 are still ahead after today"); a row due today gets its own
+  group ("THE DEADLINE DATE IS TODAY, {date} (Eastern), AND THE TIME SHOWN
+  IS ITS CLOSE: …"); on 2027-01-14 the lead is "NO CY 2026 DEADLINE … FALLS
+  AFTER …" with row 10 due that day (1.7.3's design would have said
+  "EVERY … HAS PASSED"). From the deadline date on, the January rows still
+  ahead or due are explained in one attributed sentence that names their
+  dates; rows 3, 5 and 6 keep their tag and are not explained by it.
+
+### The Nov 10 evening seam (named and accepted)
+
+Comparisons are day-level. At any hour of 2026-11-10 ET, including
+17:00–23:59, paragraph 0 still reads "with applications due 5:00 p.m. ET on
+November 10, 2026", paragraph 1 "AVAILABLE NOW" (the materials), and
+paragraph 4 puts the application row in the due-today group with its close
+time. No sentence that evening is false; the note does not say the deadline
+has passed until the next Eastern date. An instant-aware default path for
+that window is the recorded follow-up (Q4).
+
+### Gates
+
+`_note_problems` (tests/test_noaa_table_1): direction 5 counts rows after
+today and refuses a count when none is; 7 types the phase markers and
+refuses closure claims; 8 refuses binding verbs and unattributed eligibility
+readings; 9 refuses an every-passed lead while a row is due and requires the
+due-today group; 10 refuses award timing in any spelling; 11 requires P0's
+date and refuses "remain at" (word-bounded). EN1: paragraph 3's heading is
+typed, and every eligibility reading must name "a CY 2026 applicant that is
+a prior Allocatee". `test_the_round_is_not_over` is redefined as
+`test_the_note_states_the_round_phase_it_is_in`; the cadence is pinned at
+30; `tests/test_closed_state_surfaces.py` renders the closed state through
+all four formats, `summary()`, every Streamlit page, notebook 03 and the
+Excel row cap. The registry corpus gains the note at three closed-state
+dates (G5-reg). The history gates skip on `os.path.exists(".git")`, not
+`isdir` (EN3): in a git worktree `.git` is a file.
+
+### Fixtures, re-keyed at `LAST_VERIFIED` = 2026-10-08
+
+Baselines regenerated with `python -B -m tests.regen_rendered_baseline`:
+
+> **41 insertions, 39 deletions** in `tests/rendered_baseline/`, measured
+> `eecf16b`..`dbe48f7`, in `excel.txt`, `markdown.txt`, `pdf.txt` and `word.txt`.
+> *(Measured to the build commit that regenerated the baselines, not to
+> `HEAD`, so the release-day `LAST_VERIFIED` bump -- which moves the
+> baselines again, by date substitution only -- cannot make it false.)*
+
+* `tests/test_round_status_consistency.py`: 41 keys added, each classified
+  by hand (`/home/claude/rc/build/tools/rekey_registry_174.py`), 13 dead keys
+  removed; the stale typed counts in comments replaced by `--counts`.
+* `tests/invariant_allowlist.txt`: 6 rows re-pointed, 6 wrap fragments
+  added; the stale "as of September 17, 2026 this tool" quotation removed
+  from three justifications and "states NO negative" reworded to "no
+  UNDATED negative" (carried item N4), with a gate that holds both.
+* `tests/attribution_allowlist.txt` row 105 and the fund-attribution row for
+  `_round_provenance`'s docstring re-keyed.
+
+### Carried items
+
+* **Award timing.** At the 1.7.3 re-check the program page gave the CY 2026
+  announcement date as "Fall 2027" while the Step 2: Apply timeline said
+  "Summer 2027". Recorded here only: this package renders no award timing,
+  and direction 10 refuses it in any spelling, with or without a year. The
+  source comment that quoted one of the two phrasings no longer does.
+* **`RECHECK_ITEMS` item 6** is kept as a dated statement about this tool's
+  own looking ("as of {LAST_VERIFIED} this tool had not found a published
+  CY 2026 Review Process"); a later Review Process cannot falsify it.
+* **Stale comments** (carried N5): `UPCOMING_ROUND`, `LAST_VERIFIED`, the
+  cadence note, `next_hard_deadline`'s fail-closed docstring and
+  `streamlit_app/utils.py`'s sample-round comment reworded so none decays on
+  2026-11-11.
+* **Kept, recorded as open questions:** paragraph 2's "its next opportunity
+  is a future round" (Q7); the local-date "Generated on" stamps beside the
+  Eastern "As of" (Q8); the sample round label (Q1).
+
+### Release-day procedure (`scripts/`)
+
+`scripts/lv_bump.py` is the only edit after the audit: it moves
+`LAST_VERIFIED` and every fixture spelling of it, refuses a bump that
+crosses a Table 1 row, sets this heading's date and `CITATION.cff`'s
+`date-released` to the tag date, and adds one record line below the
+human-check marker. `scripts/lv_bump_check.py`, run from the audited head,
+requires everything else to be byte-identical after substitution and this
+entry to change by additions between the markers only.
+
+### Human check
+
+<!-- human-check:begin -->
+<!-- human-check:end -->
+
+### Census and verification
+
+* Published test counts re-derived: 2,113 → 2,161 in `README.md`,
+  `CONTRIBUTING.md`, `streamlit_app/app.py` and this entry
+  (`pytest tests/ --collect-only -q`). The README badge moves with them.
+
 ## [1.7.3] — 2026-10-08
 
 **PATCH. THE `LAST_VERIFIED` CADENCE RE-CHECK, RECORDED.** No threshold,
@@ -44,7 +167,9 @@ date, allocation figure or URL moves.
   regenerated with `python -m tests.regen_rendered_baseline`, not hand-edited:
 
 > **37 insertions, 37 deletions** in `tests/rendered_baseline/`, measured
-> `cd61870`..`HEAD`, in `excel.txt`, `markdown.txt`, `pdf.txt` and `word.txt`.
+> `cd61870`..`c85b7ab`, in `excel.txt`, `markdown.txt`, `pdf.txt` and `word.txt`.
+> *(Pinned at 1.7.4 from `HEAD` to the commit that ended this release, the
+> 1.7.3 commit; the figure is unchanged.)*
 
 * `tests/invariant_allowlist.txt`: six masked-line fields re-pointed at the
   re-dated lines, categories kept; the seven justifications that state the

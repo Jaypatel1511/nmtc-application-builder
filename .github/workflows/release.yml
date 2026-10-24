@@ -1479,7 +1479,22 @@ jobs:
           # RE-MEASURED AFTER FIX ROUND 3, which adds 24 tests: 2,111
           # collected, 79 skipped, 2,032 executed, half 1,016, rounded down
           # 1010. Band [1010, 1055].
-          FLOOR=1010
+          #
+          # RE-DERIVED AT 1.7.4 (the round close), from a REAL SDIST BUILD of
+          # the branch, this job's exact invocation, on 3.12 (`import nmtcapp`
+          # under site-packages, reporting 1.7.4), ONLY tests/, streamlit_app/,
+          # README.md and pyproject.toml copied out of the tarball:
+          #
+          #     collected under -m "not wheel" 2,160   (2,161 less 1 deselected)
+          #     skipped in the sdist             -80
+          #     EXECUTED                       2,080
+          #     half                           1,040
+          #     rounded down                   1040
+          #
+          # The ceiling moves 79 -> 80 and the new skip is named in
+          # tests/test_release_floor.py (notebook 03; examples/ is pruned).
+          # Band [1040, 1080].
+          FLOOR=1040
           EXECUTED="$(python - "${RUNNER_TEMP}/sdist-junit.xml" <<'PY'
           import sys, xml.etree.ElementTree as ET
           root = ET.parse(sys.argv[1]).getroot()
