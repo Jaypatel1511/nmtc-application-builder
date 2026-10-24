@@ -375,7 +375,18 @@ MARKER_EXPR = "not wheel"
 #: collected, 79 skipped, 2,008 executed, half 1,004, FLOOR 1000, band
 #: [1000, 1043]. Re-measured after fix round 3 (24 more): 2,111 collected,
 #: 79 skipped, 2,032 executed, half 1,016, FLOOR 1010, band [1010, 1055].
-MAX_SDIST_SKIPS = 79
+#:
+#: 79 -> 80 AT 1.7.4, RAISED BY THE MEASUREMENT AND THE NEW SKIP NAMED. A real
+#: sdist of the 1.7.4 build (`python -m build --sdist` off a clean export,
+#: installed with [dev] into a fresh 3.12 venv, ONLY tests/, streamlit_app/,
+#: README.md and pyproject.toml copied out, `--import-mode=importlib`):
+#: 2,160 collected under -m "not wheel", 80 skipped, 2,080 executed. The one
+#: new skip is tests/test_closed_state_surfaces.test_notebook_03_prints_the_
+#: closed_state -- MANIFEST.in prunes examples/, the same environment class
+#: as test_examples_execute's four. 80 is EXACTLY 2 * max_ceiling_share:
+#: ZERO headroom. The next sdist-only skip reddens the ceiling gate, and the
+#: answer then is the one written there, not a wider share.
+MAX_SDIST_SKIPS = 80
 
 _FLOOR_RE = re.compile(r"^\s*FLOOR=(\d+)\s*$", re.MULTILINE)
 _COLLECTED_RE = re.compile(r"(\d+)(?:/\d+)? tests? collected")
@@ -525,7 +536,8 @@ def test_max_sdist_skips_is_bounded_from_ABOVE_as_well(collected_count):
     # gate above uses -- that is the rule release.yml states -- and is not
     # charged to the ceiling.
     #
-    # HEADROOM: at the measured 79 skips the ceiling has ONE skip to spare.
+    # HEADROOM: at the measured 80 skips (1.7.4) the ceiling has NONE. (At
+    # 1.7.2's 79 it had one to spare.)
     # The next change that adds an sdist-only skip reddens this, and the answer
     # then is to ask why the tarball stopped answering its own questions, not
     # to raise max_ceiling_share.
@@ -636,7 +648,11 @@ def test_max_sdist_skips_is_bounded_from_ABOVE_as_well(collected_count):
 #: blanket except hid it). It does not skip in the sdist either: it needs
 #: only the installed nmtc-calc and pyproject.toml, which the job copies out,
 #: and its ci.yml half is conditional on a checkout rather than a skip.
-CLAIMED_NEW_TEST_MODULES = 47
+#:
+#: 47 -> 48 at 1.7.4: tests/test_closed_state_surfaces.py, the round close's
+#: closed-state surface gate. In the sdist job it skips exactly one test
+#: (notebook 03; examples/ is pruned) -- measured, see MAX_SDIST_SKIPS.
+CLAIMED_NEW_TEST_MODULES = 48
 
 
 def test_the_module_count_in_this_comment_matches_the_tree():
@@ -658,7 +674,12 @@ def test_the_module_count_in_this_comment_matches_the_tree():
     committed work would pass on exactly the tree a developer is about to
     commit.
     """
-    if not os.path.isdir(os.path.join(_REPO_ROOT, ".git")):
+    # EXISTS, NOT ISDIR (1.7.4, build edit-check EN3). In a `git worktree`
+    # `.git` is a FILE pointing at the main repository's git dir, so isdir()
+    # made these history gates skip silently in every worktree -- the
+    # round-close methodology's stand-in head measured "green" with two of
+    # them off. A worktree is a checkout and can answer the question.
+    if not os.path.exists(os.path.join(_REPO_ROOT, ".git")):
         pytest.skip("not a checkout (this is an unpacked sdist)")
 
     def _git(*args) -> str:
