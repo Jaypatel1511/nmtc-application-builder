@@ -175,8 +175,35 @@ def _run(relpath: str, carried=None):
 
 
 @functools.lru_cache(maxsize=1)
+def render_day():
+    """THE ONE EASTERN DATE every cached AppTest render and every assertion
+    on it share (1.7.4; methodology v1 audit N6).
+
+    Since 1.7.4 paragraph 0 is dated "As of <ET date> (Eastern)", so a page
+    rendered into the cache at 23:59:59 ET and compared at 00:00:01 would
+    disagree by the date alone. Measured on the methodology prototype with
+    the clock started 2 s before ET midnight: without this, 1 failed / 15
+    passed in 2 of 2 runs; with it, 16 passed in 2 of 2.
+    """
+    from nmtcapp.renderers import _round_provenance as rp
+    return rp._eastern_today()
+
+
+@functools.lru_cache(maxsize=1)
 def rendered_pages() -> dict:
-    """``{relpath: {"cold": AppTest, "driven": AppTest}}`` for every page."""
+    """``{relpath: {"cold": AppTest, "driven": AppTest}}`` for every page,
+    rendered with the Eastern date pinned to ``render_day()``."""
+    from nmtcapp.renderers import _round_provenance as rp
+    day = render_day()
+    real = rp._eastern_today
+    rp._eastern_today = lambda: day
+    try:
+        return _rendered_pages()
+    finally:
+        rp._eastern_today = real
+
+
+def _rendered_pages() -> dict:
     from tests.test_streamlit_surface_enumeration import page_files
 
     pages = page_files()

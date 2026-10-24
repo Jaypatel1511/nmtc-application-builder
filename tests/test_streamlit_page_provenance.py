@@ -64,7 +64,8 @@ def _provenance_note() -> str:
     """Paragraph 0 as a page hands it to Streamlit (``md()`` escapes ``$``)."""
     import utils  # streamlit_app/, on sys.path via tests.streamlit_render
     from nmtcapp.renderers._round_provenance import round_provenance_paragraphs
-    return utils.md(round_provenance_paragraphs()[0])
+    from tests.streamlit_render import render_day
+    return utils.md(round_provenance_paragraphs(today=render_day())[0])
 
 
 # ---------------------------------------------------------------------------
