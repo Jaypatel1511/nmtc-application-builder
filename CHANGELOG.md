@@ -57,7 +57,9 @@ reportlab is installed, and following it changes nothing. `generate()` with
 the default formats returns Markdown, Word and Excel only, with the same
 warning. Constructing `PDFApplicationBuilder` directly raises `ImportError:
 reportlab is required for PDF output. Install with: pip install reportlab`.
-Python 3.10+ is unaffected.
+Python 3.10+ is unaffected. An explicitly requested format whose renderer
+cannot import is still skipped with a warning, not raised; recorded as a
+follow-up.
 
 Every extra that lists reportlab (`pdf`, `output`, `docs`, `dev`) now carries
 `reportlab>=4.0.0,<5.1; python_version < '3.10'` beside the unchanged
@@ -108,8 +110,7 @@ Baselines regenerated with `python -B -m tests.regen_rendered_baseline`:
 > baselines again, by date substitution only -- cannot make it false.)*
 
 * `tests/test_round_status_consistency.py`: 41 keys added, each classified
-  by hand (`/home/claude/rc/build/tools/rekey_registry_174.py`), 13 dead keys
-  removed; the stale typed counts in comments replaced by `--counts`.
+  by hand, 13 dead keys removed; the stale typed counts in comments replaced by `--counts`.
 * `tests/invariant_allowlist.txt`: 6 rows re-pointed, 6 wrap fragments
   added; the stale "as of September 17, 2026 this tool" quotation removed
   from three justifications and "states NO negative" reworded to "no
@@ -141,8 +142,10 @@ Baselines regenerated with `python -B -m tests.regen_rendered_baseline`:
 `LAST_VERIFIED` and every fixture spelling of it, refuses a bump that
 crosses a Table 1 row, sets this heading's date and `CITATION.cff`'s
 `date-released` to the tag date, and adds one record line below the
-human-check marker. `scripts/lv_bump_check.py`, run from the audited head,
-requires everything else to be byte-identical after substitution and this
+human-check marker. `scripts/lv_bump_check.py`, run from the audited head
+on the committed bump, requires everything else to be byte-identical after
+substitution (the PDF baseline is compared by token, with page-header runs
+removed; its guard is `tests/test_rendered_output_baseline.py`) and this
 entry to change by additions between the markers only.
 
 ### Human check

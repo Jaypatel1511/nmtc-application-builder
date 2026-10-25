@@ -17,7 +17,7 @@ THE FIX is a marker-scoped cap on every requirement that names reportlab:
 renderer-bounds decision (see the note in pyproject.toml): it bounds no
 Python on which reportlab's own support claim is true.
 
-WHAT THIS GATE HOLDS, and why it is grep-proof
+WHAT THIS GATE HOLDS, and how far it is grep-proof
 ==============================================
 
 It does not keep a list of extras. It finds EVERY requirement string whose
@@ -26,10 +26,19 @@ distribution is reportlab, in every block of ``pyproject.toml`` and in
 
   * every reportlab requirement carries an environment marker (an unmarked
     one would apply to 3.9 uncapped);
-  * every one whose marker admits Python 3.9 carries an upper bound < 5.1;
+  * every one whose marker admits Python 3.9 carries exactly ``<5.1`` and
+    rejects 5.1.0, 5.1.1, 5.2.0 and 6.0 (fix round 2, audit L1: ``!=5.1.0``
+    passed the first version of this gate);
   * every block that mentions reportlab at all has a requirement covering
     BOTH sides (a 3.9 line and a 3.10+ line), so a new extra cannot add
     "reportlab>=4.0.0" alone, and a block cannot lose its 3.10+ line.
+
+Requirement strings are read in BOTH TOML quote styles (fix round 2, L1: a
+single-quoted 'reportlab>=4.0.0' was invisible until the wheel was rebuilt).
+LIMIT: the reader is a regex over ``name = [ ... ]`` blocks, not a TOML
+parser (tomllib is 3.11+); a reportlab requirement written in some other
+TOML shape is caught by the wheel-metadata test once the wheel is rebuilt,
+which CI's non-editable install does.
 
 The same rules are applied to the built wheel's METADATA (``Requires-Dist``)
 when one is available -- the installed distribution's metadata if this is an
@@ -55,6 +64,13 @@ from tests.test_output_extra_is_named import _pyproject_text
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _FIRST_BROKEN = "5.1"           # the first reportlab release that will not import on 3.9
+#: Fix round 2 (audit L1): "admits 5.1.0" is not enough -- "!=5.1.0" passed.
+#: The 3.9 specifier must reject every one of these, and must spell the
+#: bound as "<5.1" exactly.
+_MUST_REJECT_ON_39 = ("5.1.0", "5.1.1", "5.2.0", "6.0")
+#: Any TOML string, either quote style (audit L1: single-quoted strings were
+#: invisible to the block reader).
+_TOML_STRING = re.compile(r'"([^"]*)"|\'([^\']*)\'')
 _PY39 = {"python_version": "3.9", "python_full_version": "3.9.25"}
 _PY310 = {"python_version": "3.10", "python_full_version": "3.10.0"}
 
@@ -79,10 +95,15 @@ def _block_problems(where: str, reqs: list) -> list:
         if req.marker is None:
             problems.append(f"{where}: {raw!r} has no python_version marker, so "
                             "Python 3.9 resolves it uncapped")
-        if _applies(req, _PY39) and SpecifierSet(str(req.specifier)).contains(
-                _FIRST_BROKEN + ".0", prereleases=True):
-            problems.append(f"{where}: {raw!r} applies on Python 3.9 and admits "
-                            f"reportlab {_FIRST_BROKEN}, which raises ImportError there")
+        if _applies(req, _PY39):
+            spec = SpecifierSet(str(req.specifier))
+            admitted = [v for v in _MUST_REJECT_ON_39 if spec.contains(v, prereleases=True)]
+            if admitted:
+                problems.append(f"{where}: {raw!r} applies on Python 3.9 and admits "
+                                f"reportlab {admitted}; {_FIRST_BROKEN}+ raises ImportError there")
+            if not any(s.operator == "<" and s.version == _FIRST_BROKEN for s in spec):
+                problems.append(f"{where}: {raw!r} applies on Python 3.9 without the "
+                                f"exact upper bound <{_FIRST_BROKEN}")
     if not any(_applies(r, _PY39) for r in parsed):
         problems.append(f"{where}: no reportlab requirement applies on Python 3.9 "
                         "(the 3.9 line is missing)")
@@ -98,7 +119,8 @@ def _pyproject_blocks() -> dict:
     out = {}
     for name, body in re.findall(r"^\s*(dependencies|\w[\w.-]*)\s*=\s*\[(.*?)^\]",
                                  _pyproject_text(), re.M | re.S):
-        reqs = [r for r in re.findall(r'"([^"]+)"', body) if _is_reportlab(r)]
+        reqs = [a or b for a, b in _TOML_STRING.findall(body)]
+        reqs = [r for r in reqs if r and _is_reportlab(r)]
         if reqs:
             out[name] = reqs
     return out
@@ -121,7 +143,10 @@ def test_no_reportlab_line_escapes_the_block_reader():
     # A quoted string starting "reportlab" then a specifier, marker or end:
     # prose that merely mentions the name ("reportlab requires 3.10+") is not
     # a requirement.
-    quoted = re.findall(r'"(reportlab\s*(?:[<>=!~;\[][^"]*)?)"', text, re.I)
+    quoted = [m for m in re.findall(
+        r'"(reportlab\s*(?:[<>=!~;\[][^"]*)?)"|\'(reportlab\s*(?:[<>=!~;\[][^\']*)?)\'',
+        text, re.I)]
+    quoted = [a or b for a, b in quoted]
     seen = [r for reqs in _pyproject_blocks().values() for r in reqs]
     assert sorted(quoted) == sorted(seen), (quoted, seen)
 
@@ -176,6 +201,10 @@ def test_the_built_metadata_caps_reportlab_on_python_39_in_every_extra():
         if not on39 or not on310:
             problems.append(f"{where} [{extra}]: a Python side has no reportlab requirement")
         for r in on39:
-            if SpecifierSet(str(r.specifier)).contains(_FIRST_BROKEN + ".0", prereleases=True):
-                problems.append(f"{where} [{extra}]: {r} admits reportlab {_FIRST_BROKEN} on 3.9")
+            spec = SpecifierSet(str(r.specifier))
+            admitted = [v for v in _MUST_REJECT_ON_39 if spec.contains(v, prereleases=True)]
+            if admitted:
+                problems.append(f"{where} [{extra}]: {r} admits reportlab {admitted} on 3.9")
+            if not any(s.operator == "<" and s.version == _FIRST_BROKEN for s in spec):
+                problems.append(f"{where} [{extra}]: {r} lacks the exact bound <{_FIRST_BROKEN}")
     assert not problems, "\n".join(problems)

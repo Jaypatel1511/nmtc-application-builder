@@ -119,7 +119,7 @@ nmtcapp = "nmtcapp.cli:main"
 # [dev]): it bounds no Python on which reportlab's own support claim is
 # true. An upstream package declares support it does not have, and the cap
 # is scoped to exactly the interpreter it breaks, so no 3.10+ user can meet
-# a resolution conflict from it. tests/test_output_dependency_bounds.py
+# a resolution conflict from it. tests/test_reportlab_python39_cap.py
 # holds the cap on every reportlab requirement, in pyproject.toml and in the
 # built wheel's METADATA. Drop it when this package's Python floor reaches
 # 3.10.

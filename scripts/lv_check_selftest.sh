@@ -7,7 +7,10 @@
 # `git reset --hard <audited-head>` and `git clean -fd` in it. Each case
 # resets to the audited head, applies the clean scripted bump
 # (2026-10-08 -> 2026-11-02, release date 2026-11-03) and the -B regen,
-# applies ONE edit, then runs the AUDITED HEAD's copy of the checker.
+# applies ONE edit, COMMITS it (git commit -a: tracked and staged changes;
+# untracked files stay untracked), then runs the AUDITED HEAD's copy of the
+# checker on that commit -- the runbook order since 1.7.4 fix round 2 (N2).
+# Rows flagged "nocommit" test the uncommitted states themselves.
 # Columns: id | edit | checker exit | expected | verdict | first PROBLEM.
 # The two EN4 rows also run the rendered-baseline gate, which is the PDF
 # guard the checker is blind to by design.
@@ -22,15 +25,18 @@ clean() {
   git reset -q --hard "$HEAD"; git clean -qfdx -e '*.egg-info' >/dev/null
   $PY -I "$BUMP" . $OLD $NEW --release-date $REL >/dev/null || echo "BUMP FAILED"
   $PY -B -m tests.regen_rendered_baseline >/dev/null 2>&1 || echo "REGEN FAILED"
+  git -c user.name=selftest -c user.email=s@t commit -qam "selftest: scripted bump"
 }
 mismatches=0
-run() { # id, description, expected-exit, shell edit [, extra: baseline]
+run() { # id, description, expected-exit, shell edit [, flags: baseline nocommit]
   clean; eval "$4"
-  out=$($PY -I "$CHECK" . "$HEAD" $OLD $NEW --release-date $REL 2>&1); rc=$?
+  case " ${5:-} " in *" nocommit "*) ;; *) git -c user.name=selftest -c user.email=s@t commit -qam "selftest: edit" --allow-empty ;; esac
+  out=$($PY -I "$CHECK" . "$HEAD" $OLD $NEW --release-date ${CHECK_REL:-$REL} 2>&1); rc=$?
+  unset CHECK_REL
   verdict=$([ "$rc" = "$3" ] && echo ok || echo MISMATCH)
   [ "$verdict" = ok ] || mismatches=$((mismatches + 1))
   extra=""
-  if [ "${5:-}" = baseline ]; then
+  if [[ " ${5:-} " == *" baseline "* ]]; then
     bl=$($PY -B -m pytest -q -p no:cacheprovider \
       "tests/test_rendered_output_baseline.py::test_the_rendered_output_matches_the_reviewed_baseline[pdf]" 2>&1 | tail -1)
     extra=" || PDF GUARD test_the_rendered_output_matches_the_reviewed_baseline[pdf]: $bl"
@@ -105,6 +111,20 @@ run N5 "EN4: pdf.txt one line break moved (checker blind; see PDF GUARD)" 0 "$PY
 p='tests/rendered_baseline/pdf.txt'; s=open(p).read(); i=s.index('\n', 5000); j=s.index(' ', i+1)
 open(p,'w').write(s[:i]+' '+s[i+1:j]+'\n'+s[j+1:])
 P" baseline
+# 1.7.4 fix round 2 -- the checker certifies the COMMIT (audit N2) ...
+run N2a "N2: clean bump left UNCOMMITTED (working tree != HEAD)" 1 "git reset -q --soft HEAD~1" nocommit
+run NA1 "N2: stray cli.py edit COMMITTED, working copy restored" 1 "echo '# stray' >> nmtcapp/cli.py; git -c user.name=x -c user.email=x@x commit -qam stray; git show $HEAD:nmtcapp/cli.py > nmtcapp/cli.py" nocommit
+run NA8 "N2: stray cli.py edit STAGED, working copy restored" 1 "echo '# stray' >> nmtcapp/cli.py; git add nmtcapp/cli.py; git show $HEAD:nmtcapp/cli.py > nmtcapp/cli.py" nocommit
+# ... the record is prose only (L2) and the release date is not before the check (L3).
+run L2 "L2: a version heading added between the human-check markers" 1 "$PY - <<'P'
+p='$CL'; s=open(p).read(); m='<!-- human-check:end -->'; assert s.count(m)==1
+open(p,'w').write(s.replace(m, '## [1.7.5] — 2026-11-03\n'+m, 1))
+P"
+run L3 "L3: release date 2026-10-01, before the re-check, in heading and CITATION" 1 "CHECK_REL=2026-10-01; $PY - <<'P'
+import re
+p='$CL'; s=open(p).read(); s2=re.sub(r'^(## \\[[0-9.]+\\] — )$REL$', r'\\g<1>2026-10-01', s, count=1, flags=re.M); assert s2!=s; open(p,'w').write(s2)
+p='CITATION.cff'; s=open(p).read(); assert 'date-released: \"$REL\"' in s; open(p,'w').write(s.replace('date-released: \"$REL\"','date-released: \"2026-10-01\"'))
+P"
 git reset -q --hard "$HEAD"; git clean -qfdx -e '*.egg-info' >/dev/null
 rm -f "$CHECK" "$BUMP"
 echo "SELFTEST: $mismatches mismatch(es)"

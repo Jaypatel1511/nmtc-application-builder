@@ -3,6 +3,7 @@
 usage (run the AUDITED HEAD's copy of this file, never the working tree's,
 so a bump cannot also edit its own checker):
 
+    # after `git commit` of the bump, on a CLEAN tree (index == HEAD == worktree)
     git -C <repo> show <audited-head>:scripts/lv_bump_check.py > /tmp/lvcheck.py
     python -I /tmp/lvcheck.py <repo> <audited-head> <old-iso> <new-iso> \
         --release-date <iso>
@@ -42,6 +43,13 @@ DESIGN (round-close methodology v2.1 RN2; 1.7.4 build edit-check EN2/EN4):
   5. EVERY FILE STATE IS LISTED (``git status --porcelain --untracked-files
      =all`` and ``git diff --name-status <head>``). Added, deleted, renamed
      and untracked files fail; modified files outside the allowed set fail.
+     IT CERTIFIES WHAT IS COMMITTED (1.7.4 fix round 2, audit N2): the index
+     must equal the working tree and HEAD must equal the working tree, so a
+     change staged or committed and then hidden by restoring the working
+     copy cannot pass. Run it after committing the bump, on a clean tree.
+  8. THE HUMAN-CHECK RECORD IS PROSE ONLY (audit L2): an added line between
+     the markers may not be a heading (``#`` ...) or contain ``## [``.
+  9. THE RELEASE DATE IS NOT BEFORE THE RE-CHECK DATE (audit L3).
   6. LV MOVED EVERYWHERE TOGETHER: rp carries exactly
      ``LAST_VERIFIED = "<new>"`` and no ``"<old>"``; no allowed file still
      holds an old spelling it held at the audited head.
@@ -128,6 +136,20 @@ def main(argv):
 
     problems = []
 
+    # 9. release date not before the check (lv_bump.py refuses it too, but
+    # the checker must not rely on the bump script it is checking)
+    if release < new_iso:
+        problems.append(f"--release-date {release} is before the re-check date {new_iso}")
+
+    # 5b. certify the COMMIT: index == worktree, HEAD == worktree
+    unstaged = git("diff", "--name-only").strip()
+    if unstaged:
+        problems.append("the index differs from the working tree (stage and "
+                        "commit the bump, or reset): " + unstaged.replace("\n", ", "))
+    if git("diff", "--name-only", "HEAD").strip():
+        problems.append("the working tree differs from HEAD: commit the bump "
+                        "before checking, so what is certified is what is pushed")
+
     # 5. every file state
     changed = set()
     for line in git("diff", "--name-status", head).splitlines():
@@ -196,6 +218,14 @@ def main(argv):
                     problems.append(
                         f"{CHANGELOG}: {j2 - j1} line(s) added at line {j1 + 1}, "
                         "outside the human-check markers of the current entry")
+                else:
+                    for k in range(j1, j2):
+                        line = new_lines[k]
+                        if line.lstrip().startswith("#") or "## [" in line:
+                            problems.append(
+                                f"{CHANGELOG}: line {k + 1} added between the "
+                                f"human-check markers is a heading ({line[:60]!r}); "
+                                "the record is prose only")
 
     # 3. CITATION.cff: date-released only
     cff_head, cff_now = at_head(CITATION), read(CITATION)

@@ -257,6 +257,15 @@ _DECAYING_LOCATION = ("remain available", "remain at", "remains at",
                       "still available at", "still at")
 _ALL_PASSED_LEAD = "DEADLINE IN TABLE 1 OF THE NOAA HAS PASSED AS OF THE EASTERN"
 _DUE_TODAY_LEAD = "THE DEADLINE DATE IS TODAY,"
+#: Fix round 2 (audit N1). Paragraph 4's dated closed head and paragraph 1's
+#: closed framing, TYPED. Direction 7 typed paragraph 0 only, so a P4 head
+#: rendered on the deadline day itself ("... HAS PASSED AS OF November 10,
+#: 2026") -- false before 17:00 ET -- passed the whole suite (mutation NM1).
+_P4_CLOSED_HEAD = ("THE CY 2026 APPLICATION DEADLINE IN TABLE 1 OF THE NOAA "
+                   "HAS PASSED AS OF")
+_P1_CLOSED_FRAMING = "the CY 2026 Application Materials were published at"
+_DEADLINE_PASSED_ANY_CASE = re.compile(
+    r"APPLICATION DEADLINE IN TABLE 1 OF THE NOAA[^.]{0,20}HAS PASSED", re.I)
 #: EN1 (build edit-check). Paragraph 3's heading, TYPED, exactly. The RB1 fix
 #: was this scope -- "APPLYING IN CY 2026" -- and deleting it passed every
 #: other direction (measured by the edit-check: 13 passed), because no verb
@@ -674,7 +683,25 @@ def _note_problems(today: _dt.date) -> list:
                                 "after the Table 1 application deadline")
         if _OPEN_P0_MARKER in p0:
             problems.append(f"paragraph 0 still says {_OPEN_P0_MARKER!r} on {today}")
+        # Not on the every-passed shape (from 2027-01-15), whose own lead
+        # "EVERY ... HAS PASSED" replaces the head (unchanged since 1.7.3;
+        # direction 9 owns it). The auditor's proposed code lacked this
+        # scope and reddened 2027-01-15 on correct output (measured).
+        remaining_rows = [r for r in rp.NOAA_TABLE_1 if _iso(r.iso) >= today]
+        if remaining_rows and not deadlines_para.startswith(
+                f"{_P4_CLOSED_HEAD} {when} (Eastern). "):
+            problems.append(f"paragraph 4 on {today} does not open with the "
+                            f"dated closed head {_P4_CLOSED_HEAD!r} {when}")
+        if _P1_CLOSED_FRAMING not in paragraphs[1]:
+            problems.append(f"paragraph 1 on {today} lacks the closed framing "
+                            f"{_P1_CLOSED_FRAMING!r}")
     else:
+        if _DEADLINE_PASSED_ANY_CASE.search(note):
+            problems.append(f"the note says the application deadline HAS "
+                            f"PASSED on {today}, on or before the deadline date")
+        if _P1_CLOSED_FRAMING in paragraphs[1]:
+            problems.append(f"paragraph 1 on {today} uses the closed framing "
+                            "before the close")
         if _OPEN_P0_MARKER not in p0:
             problems.append(f"paragraph 0 lacks {_OPEN_P0_MARKER!r} on {today}")
         for marker in _CLOSED_P0_MARKERS:

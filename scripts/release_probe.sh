@@ -23,19 +23,24 @@ case "$MODE" in
   pypi)
     SPEC="nmtc-application-builder[dev]==$ARG"
     for i in 1 2 3 4 5 6; do   # the index can lag the upload by minutes
-      "$W/venv/bin/pip" install -q --no-cache-dir "$SPEC" "$ST" && break
+      "$W/venv/bin/pip" install -q --no-cache-dir --timeout 60 --retries 5 "$SPEC" "$ST" && break
       [ "$i" = 6 ] && { echo "FAIL: could not install $SPEC"; exit 1; }
       sleep 60
     done ;;
   wheel)
-    "$W/venv/bin/pip" install -q "nmtc-application-builder[dev] @ file://$(readlink -f "$ARG")" "$ST" \
+    # --timeout/--retries (audit L5): a stalled socket hung pip indefinitely
+    # in two runs; on release day that must be a FAIL, not a hang.
+    "$W/venv/bin/pip" install -q --timeout 60 --retries 5 "nmtc-application-builder[dev] @ file://$(readlink -f "$ARG")" "$ST" \
       || { echo "FAIL: could not install $ARG"; exit 1; } ;;
   *) echo "usage"; exit 2 ;;
 esac
 echo "installed: $("$W/venv/bin/pip" list 2>/dev/null | grep -iE '^(nmtc-application-builder|streamlit) ' | tr -s ' ' | tr '\n' ' ')"
 cd "$W"
 check()   { if printf '%s' "$OUT" | grep -qF -- "$1"; then echo "  ok   [$2]"; else echo "  FAIL [$2] lacks: $1"; fail=1; fi; }
-nocheck() { if printf '%s' "$OUT" | grep -qF -- "$1"; then echo "  FAIL [$2] has: $1"; fail=1; else echo "  ok   [$2]"; fi; }
+# nocheck is CASE-INSENSITIVE (1.7.4 fix round 2, audit N1): P4's head is
+# upper-case "HAS PASSED AS OF", and a case-sensitive "HAS PASSED as of"
+# missed a P4 head rendered on Nov 10 (mutation NM1 probed PASS).
+nocheck() { if printf '%s' "$OUT" | grep -qiF -- "$1"; then echo "  FAIL [$2] has: $1"; fail=1; else echo "  ok   [$2]"; fi; }
 for U in "2026-11-10 21:59:00" "2026-11-10 22:01:00" "2026-11-11 05:01:00" "2027-01-07 17:00:00" "2027-01-14 17:00:00" "2027-01-15 17:00:00"; do
   OUT=$(TZ=UTC faketime -f "$U" "$W/venv/bin/python" -I -c "import nmtcapp, nmtcapp.renderers._round_provenance as rp; print('FILE', nmtcapp.__file__); print(rp.round_provenance_note())") || { echo "FAIL: render at $U"; fail=1; }
   echo "== $U UTC"
@@ -44,7 +49,8 @@ for U in "2026-11-10 21:59:00" "2026-11-10 22:01:00" "2026-11-11 05:01:00" "2027
     "2026-11-10 21:59:00"|"2026-11-10 22:01:00")
       check "with applications due 5:00 p.m. ET on November 10, 2026" "open P0"
       check "THE DEADLINE DATE IS TODAY, November 10, 2026 (Eastern), AND THE TIME SHOWN IS ITS CLOSE: CY 2026 Allocation Application deadline" "due-today group"
-      nocheck "HAS PASSED as of" "no closed clause";;
+      nocheck "HAS PASSED as of" "no closed clause"
+      nocheck "APPLICATION DEADLINE IN TABLE 1 OF THE NOAA HAS PASSED" "no P4 closed head";;
     "2026-11-11 05:01:00")
       check "THE APPLICATION DEADLINE IN TABLE 1 OF THE NOAA, 5:00 p.m. ET on November 10, 2026, HAS PASSED as of November 11, 2026 (Eastern)" "closed P0"
       check "2 of the 10 deadlines in Table 1 are still ahead after today" "count"
