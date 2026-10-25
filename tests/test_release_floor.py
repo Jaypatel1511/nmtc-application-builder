@@ -652,7 +652,10 @@ def test_max_sdist_skips_is_bounded_from_ABOVE_as_well(collected_count):
 #: 47 -> 48 at 1.7.4: tests/test_closed_state_surfaces.py, the round close's
 #: closed-state surface gate. In the sdist job it skips exactly one test
 #: (notebook 03; examples/ is pruned) -- measured, see MAX_SDIST_SKIPS.
-CLAIMED_NEW_TEST_MODULES = 48
+#: 48 -> 49 in the same release's fix round 1: tests/test_reportlab_python39_
+#: cap.py. It skips nothing in the sdist job (pyproject.toml is copied out
+#: and the metadata check reads the installed dist) -- measured.
+CLAIMED_NEW_TEST_MODULES = 49
 
 
 def test_the_module_count_in_this_comment_matches_the_tree():

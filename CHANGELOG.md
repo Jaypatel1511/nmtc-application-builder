@@ -42,6 +42,34 @@ edit-check SHIP).
   ahead or due are explained in one attributed sentence that names their
   dates; rows 3, 5 and 6 keep their tag and are not explained by it.
 
+### Fixed — no PDF on Python 3.9 since reportlab 5.1.0
+
+reportlab 5.1.0 (uploaded 2026-10-22) declares `Requires-Python >=3.9,<4`
+but raises `ImportError: reportlab requires 3.10+` on 3.9. Measured on
+2026-10-24 with the published 1.7.3 in a fresh Python 3.9.25 venv:
+`pip install "nmtc-application-builder[output]==1.7.3"` installs reportlab
+5.1.0; `import nmtcapp` succeeds; `Application.generate(out,
+formats=["pdf"])` raises nothing, writes no file and returns `{}`, and logs
+one WARNING: "PDF output skipped: reportlab is not installed. All four output
+formats are available through the 'output' extra — install it with:  pip
+install "nmtc-application-builder[output]"" — wrong about the cause, since
+reportlab is installed, and following it changes nothing. `generate()` with
+the default formats returns Markdown, Word and Excel only, with the same
+warning. Constructing `PDFApplicationBuilder` directly raises `ImportError:
+reportlab is required for PDF output. Install with: pip install reportlab`.
+Python 3.10+ is unaffected.
+
+Every extra that lists reportlab (`pdf`, `output`, `docs`, `dev`) now carries
+`reportlab>=4.0.0,<5.1; python_version < '3.10'` beside the unchanged
+`reportlab>=4.0.0; python_version >= '3.10'`, so 3.9 resolves 5.0.1 and
+3.10+ still resolves the newest release. This is not the deferred
+renderer-bounds round: it bounds no Python on which reportlab's own support
+claim is true (pyproject.toml records why).
+`tests/test_reportlab_python39_cap.py` holds the cap on every reportlab
+requirement in `pyproject.toml`, found by content rather than by a list of
+extras, and in the built wheel's `Requires-Dist`.
+`streamlit_app/requirements.txt` lists no reportlab and is unchanged.
+
 ### The Nov 10 evening seam (named and accepted)
 
 Comparisons are day-level. At any hour of 2026-11-10 ET, including
@@ -124,7 +152,7 @@ entry to change by additions between the markers only.
 
 ### Census and verification
 
-* Published test counts re-derived: 2,113 → 2,161 in `README.md`,
+* Published test counts re-derived: 2,113 → 2,165 in `README.md`,
   `CONTRIBUTING.md`, `streamlit_app/app.py` and this entry
   (`pytest tests/ --collect-only -q`). The README badge moves with them.
 

@@ -1494,6 +1494,11 @@ jobs:
           # The ceiling moves 79 -> 80 and the new skip is named in
           # tests/test_release_floor.py (notebook 03; examples/ is pruned).
           # Band [1040, 1080].
+          #
+          # RE-MEASURED AFTER 1.7.4 FIX ROUND 1 (reportlab on Python 3.9),
+          # which adds 4 tests in one module that skips nothing here: 2,164
+          # collected, 80 skipped, 2,084 executed, half 1,042, rounded down
+          # 1040. FLOOR does not move. Band [1040, 1082].
           FLOOR=1040
           EXECUTED="$(python - "${RUNNER_TEMP}/sdist-junit.xml" <<'PY'
           import sys, xml.etree.ElementTree as ET
