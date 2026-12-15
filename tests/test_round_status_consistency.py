@@ -216,7 +216,9 @@ WHAT THIS GATE CANNOT SEE -- read this before trusting it
     its own fixed fixture on every run and fails on any changed line, so the
     four ``.txt`` files this module reads cannot silently drift from what the
     renderers produce. They are still one fixture: a sentence that renders only
-    on a branch that fixture does not take is not in this corpus.
+    on a branch that fixture does not take is not in those four files. It is
+    in this corpus as rendered text only if the note renders it at one of
+    ``CLOSED_STATE_DATES``; otherwise only its source literal is.
 
   * NOTHING IS EXCLUDED FROM THE SOURCE SCAN ANY MORE. 1.6.3's build round
     excluded ``_round_provenance.py`` as "the authority", on the stated grounds
@@ -482,10 +484,12 @@ def _label(path: str, kind: str) -> str:
 
 
 #: THE CLOSED-STATE CORPUS ITEMS (1.7.4, methodology v2 G5-reg). The four
-#: baselines render the note as of ``LAST_VERIFIED``, which is before the
-#: application deadline, so the closed-state branch would reach this gate
-#: only as f-string SKELETONS from the source scan -- never as rendered text
-#: with its dates filled in. So the note is rendered here at three fixed
+#: baselines render the note as of ``LAST_VERIFIED``. When these items were
+#: added that was before the application deadline, so the closed-state branch
+#: reached this gate only as f-string SKELETONS from the source scan. The
+#: post-close commit moved it past the deadline: the baselines now render the
+#: same shape as the 2026-11-11 item, at a later date, and the two January
+#: items pin shapes no baseline has. The note is rendered here at three fixed
 #: closed-state Eastern dates -- the day after the close, the 2027-01-14
 #: none-after/due-today shape, and the every-passed shape -- and each is a
 #: corpus item of its own, labelled ``closed_state_note/<iso>``. Typed dates,
@@ -578,8 +582,8 @@ def scan() -> list:
 # there is nothing in it to argue about.
 #
 # A segment can make BOTH claims -- the note's provenance sentence states the
-# NOAA's publication date and the Application's absence in one breath -- so the
-# value is a tuple rather than a single pair.
+# NOAA's publication date and that the Application Materials were confirmed
+# published, in one breath -- so the value is a tuple rather than a single pair.
 #
 # THE COMMENTS ABOVE EACH KEY ARE THE CORPUS MEMBERS IT WAS FOUND IN, recorded
 # so a reviewer can see at a glance which surfaces a sentence reaches. They are
@@ -604,7 +608,7 @@ ROUND_STATUS_CLAIMS = {
     'AND IF YOU ARE A PRIOR ALLOCATEE APPLYING IN {}, TABLE 1 SETS DATES OF ITS OWN: any prior Allocatee that requires action by the CDFI Fund in order to meet the Qualified Equity Investment (QEI) issuance thresholds published in the {} NOAA must submit a CDE Certification Application for its Subsidiary CDE(s) through AMIS by {}, and any Allocation Agreement amendment request to add Subsidiary CDEs by {}.':
         (('NOAA', True),),
 
-    # closed_state_note/2026-11-11
+    # closed_state_note/2026-11-11, rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/word.txt
     'Already passed: Community Development Entity (CDE) Certification Application deadline — 11:59 p.m. ET on September 22, 2026 (Electronically via AMIS); Request to modify CDE certification service area — 11:59 p.m. ET on September 22, 2026 (Electronically via AMIS); Subsidiary CDE Certification Application for meeting Qualified Equity Investment (QEI) issuance thresholds — 11:59 p.m. ET on September 22, 2026 (Electronically via AMIS) [prior Allocatees]; CY 2026 Allocation Application Registration — 5:00 p.m. ET on October 6, 2026 (Electronically via AMIS); Amendment request to add Subsidiary CDEs to Allocation Agreements for meeting QEI issuance thresholds — 11:59 p.m. ET on November 3, 2026 (Electronically via AMIS) [prior Allocatees]; Amendment request to remove a Controlling Entity from Allocation Agreement(s) — 11:59 p.m. ET on November 3, 2026 (Electronically via AMIS) [prior Allocatees]; Last day to contact CDFI Fund staff — 5:00 p.m. ET on November 6, 2026 (Electronically via AMIS); CY 2026 Allocation Application deadline (including required Attachments) — 5:00 p.m. ET on November 10, 2026 (Electronically via AMIS).':
         (),
 
@@ -628,17 +632,9 @@ ROUND_STATUS_CLAIMS = {
     'As of November 11, 2026 (Eastern), this tool encodes the CY 2024-2025 NMTC Allocation Application, which is closed and awarded (it opened 19 Nov 2024, closed 29 Jan 2025, and was awarded 23 Dec 2025 with $10 billion in allocation authority).':
         (),
 
-    # rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/pdf.txt, rendered_baseline/word.txt
-    'As of October 8, 2026 (Eastern), this tool encodes the CY 2024-2025 NMTC Allocation Application, which is closed and awarded (it opened 19 Nov 2024, closed 29 Jan 2025, and was awarded 23 Dec 2025 with $10 billion in allocation authority).':
-        (),
-
     # nmtcapp/renderers/_round_provenance.py
     'As of {} (Eastern), this tool encodes the {} NMTC Allocation Application, which is {} (it opened {}, closed {}, and was awarded {} with $10 billion in allocation authority).':
         (),
-
-    # closed_state_note/2026-11-11, closed_state_note/2027-01-14, closed_state_note/2027-01-15
-    "But it is a PROXY for the CY 2026 instrument, not that instrument, and the CY 2026 Application Materials were published at https://www.cdfifund.gov/programs-training/programs/new-markets-tax-credit/apply-step (confirmed October 8, 2026): every round-specific figure in this document must be re-verified against the Application Materials of the round you file into — specifically: the allocation authority and the number of awards available; the CDE certification deadline for eligibility; Question 25's QLICI-denominated commitment levels, its area-type lists and its ladder; Question 22's QLICI-denominated Non-Metropolitan minimum and maximum; Question 15's product-flexibility ladder; the scoring thresholds — as of October 8, 2026 this tool had not found a published CY 2026 Review Process, and the thresholds this document applies are the CY 2024-2025 Review Process's.":
-        (('APPLICATION', True),),
 
     # nmtcapp/renderers/_round_provenance.py
     'Closed: where the CY 2026 materials WERE published, with the date this tool confirmed it -- a monotone claim.':
@@ -646,10 +642,6 @@ ROUND_STATUS_CLAIMS = {
 
     # closed_state_note/2027-01-15
     'EVERY CY 2026 DEADLINE IN TABLE 1 OF THE NOAA HAS PASSED AS OF THE EASTERN DATE THIS DOCUMENT WAS GENERATED, January 15, 2027.':
-        (),
-
-    # rendered_baseline/pdf.txt
-    'Every one of these dates is set by the NOAA, none is a figure this tool computes, and':
         (),
 
     # nmtcapp/renderers/_round_provenance.py
@@ -696,11 +688,7 @@ ROUND_STATUS_CLAIMS = {
     'THE CY 2026 DEADLINES STILL AHEAD, COMPUTED FROM TABLE 1 OF THE NOAA AGAINST THE EASTERN DATE THIS DOCUMENT WAS GENERATED, November 11, 2026: 2 of the 10 deadlines in Table 1 are still ahead after today — QEI Issuance and Qualified Low Income Community Investments (QLICIs) requirements deadline — 11:59 p.m. ET on January 7, 2027 (Not Applicable) [prior Allocatees]; Report QEIs and certify QLICIs deadline — 11:59 p.m. ET on January 14, 2027 (Electronically via AMIS) [prior Allocatees].':
         (('NOAA', True),),
 
-    # rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/pdf.txt, rendered_baseline/word.txt
-    'THE CY 2026 DEADLINES STILL AHEAD, COMPUTED FROM TABLE 1 OF THE NOAA AGAINST THE EASTERN DATE THIS DOCUMENT WAS GENERATED, October 8, 2026: 6 of the 10 deadlines in Table 1 are still ahead after today — Amendment request to add Subsidiary CDEs to Allocation Agreements for meeting QEI issuance thresholds — 11:59 p.m. ET on November 3, 2026 (Electronically via AMIS) [prior Allocatees]; Amendment request to remove a Controlling Entity from Allocation Agreement(s) — 11:59 p.m. ET on November 3, 2026 (Electronically via AMIS) [prior Allocatees]; Last day to contact CDFI Fund staff — 5:00 p.m. ET on November 6, 2026 (Electronically via AMIS); CY 2026 Allocation Application deadline (including required Attachments) — 5:00 p.m. ET on November 10, 2026 (Electronically via AMIS); QEI Issuance and Qualified Low Income Community Investments (QLICIs) requirements deadline — 11:59 p.m. ET on January 7, 2027 (Not Applicable) [prior Allocatees]; Report QEIs and certify QLICIs deadline — 11:59 p.m. ET on January 14, 2027 (Electronically via AMIS) [prior Allocatees].':
-        (),
-
-    # closed_state_note/2026-11-11, closed_state_note/2027-01-14, closed_state_note/2027-01-15
+    # closed_state_note/2026-11-11, closed_state_note/2027-01-14, closed_state_note/2027-01-15, rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/pdf.txt, rendered_baseline/word.txt
     'THE CY 2026 ROUND HAS OPENED: the CY 2026 NOAA IS PUBLISHED — Federal Register document 2026-18883, publication date September 15, 2026 — and it makes $5 billion available.':
         (('NOAA', True),),
 
@@ -728,7 +716,7 @@ ROUND_STATUS_CLAIMS = {
     'The row dated January 14, 2027 is tagged for prior Allocatees because section III.A.6(a) of the NOAA, as this tool reads it, makes it an eligibility condition on a CY 2026 applicant that is a prior Allocatee.':
         (),
 
-    # closed_state_note/2026-11-11
+    # closed_state_note/2026-11-11, rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/pdf.txt, rendered_baseline/word.txt
     'The rows dated January 7, 2027 and January 14, 2027 are tagged for prior Allocatees because section III.A.6(a) of the NOAA, as this tool reads it, makes them eligibility conditions on a CY 2026 applicant that is a prior Allocatee.':
         (),
 
@@ -736,7 +724,7 @@ ROUND_STATUS_CLAIMS = {
     'The thresholds are conditions which section III.A.6(a) of the NOAA, as this tool reads it, makes eligibility conditions on a CY 2026 applicant that is a prior Allocatee, with their own deadlines, both after the application deadline: the Table 2 share of prior-round QEIs must be finalized, and the required share of them used to make QLICIs, by 11:59 p.m. ET on January 7, 2027, and those QEIs reported and QLICIs certified in AMIS by 11:59 p.m. ET on January 14, 2027.':
         (),
 
-    # closed_state_note/2026-11-11, closed_state_note/2027-01-14, closed_state_note/2027-01-15
+    # closed_state_note/2026-11-11, closed_state_note/2027-01-14, closed_state_note/2027-01-15, rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/pdf.txt, rendered_baseline/word.txt
     'This tool states no award date and no award outcome for the CY 2026 round.':
         (),
 
@@ -985,10 +973,7 @@ ROUND_STATUS_CLAIMS = {
     '"THE ONLY CY 2026 DEADLINE YOU CAN STILL MISS IS THE APPLICATION DEADLINE" was a typed sentence through 1.6.3, and it was true on no day: on the day it shipped, eight of Table 1\'s ten rows were still ahead.':
         (),
 
-    # rendered_baseline/excel.txt
-    # rendered_baseline/markdown.txt
-    # rendered_baseline/pdf.txt
-    # rendered_baseline/word.txt
+    # closed_state_note/2026-11-11, closed_state_note/2027-01-14, closed_state_note/2027-01-15, rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/word.txt
     'An organization that did neither CANNOT APPLY IN CY 2026.':
         (),
 
@@ -996,10 +981,7 @@ ROUND_STATUS_CLAIMS = {
     "And it stopped there: the QEI issuance thresholds those actions exist to meet are ELIGIBILITY conditions on a prior Allocatee's CY 2026 application with two more Table 1 dates of their own, both in January 2027, both after the application deadline.":
         (),
 
-    # rendered_baseline/excel.txt
-    # rendered_baseline/markdown.txt
-    # rendered_baseline/pdf.txt
-    # rendered_baseline/word.txt
+    # closed_state_note/2026-11-11, closed_state_note/2027-01-14, closed_state_note/2027-01-15, rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/pdf.txt, rendered_baseline/word.txt
     'Every one of these dates is set by the NOAA, none is a figure this tool computes, and nothing in this document moves them.':
         (),
 
@@ -1019,10 +1001,7 @@ ROUND_STATUS_CLAIMS = {
     "TABLE 1 OF THE CY 2026 NOAA, EVERY ROW, IN THE INSTRUMENT'S ORDER (1.6.4).":
         (),
 
-    # rendered_baseline/excel.txt
-    # rendered_baseline/markdown.txt
-    # rendered_baseline/pdf.txt
-    # rendered_baseline/word.txt
+    # closed_state_note/2026-11-11, closed_state_note/2027-01-14, closed_state_note/2027-01-15, rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/pdf.txt, rendered_baseline/word.txt
     'THE CY 2026 CDE CERTIFICATION RULE HAS TWO ROUTES, AND THE SECOND HAS A DATE IN TABLE 1 OF THE NOAA.':
         (),
 
@@ -1030,10 +1009,7 @@ ROUND_STATUS_CLAIMS = {
     'The NOAA had been opened three times in the 1.6.2 and 1.6.3 cycles, and each time only the field being looked for was read.':
         (),
 
-    # rendered_baseline/excel.txt
-    # rendered_baseline/markdown.txt
-    # rendered_baseline/pdf.txt
-    # rendered_baseline/word.txt
+    # closed_state_note/2026-11-11, closed_state_note/2027-01-14, closed_state_note/2027-01-15, rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/pdf.txt, rendered_baseline/word.txt
     'The QEI issuance thresholds themselves are in Table 2 of the NOAA, Federal Register document 2026-18883; this tool neither computes them nor reproduces them.':
         (),
 
@@ -1053,12 +1029,6 @@ ROUND_STATUS_CLAIMS = {
     "Through 1.6.3 this module carried TWO of these ten dates, and the CDE certification one was 2026-08-31 -- the date in the CDFI Fund's 12 Aug 2026 PRE-ANNOUNCEMENT (cdfifund.gov/news/738), which the NOAA superseded with 2026-09-22 on the day it published.":
         (('NOAA', True),),
 
-    # rendered_baseline/pdf.txt — 1.7.1 R4 re-flowed the methodology paragraph
-    # from the URL line onward and this sentence now straddles a page break, so
-    # the segmenter cuts it at the block boundary. Same sentence, same claim.
-    "To be eligible to apply in CY 2026 an organization must EITHER already be a certified CDE as of the NOAA's Federal Register publication date, September 15, 2026, OR submit its CDE Certification Application through AMIS by 11:59 p.m. ET on September 22,":
-        (('NOAA', True),),
-
     # nmtcapp/renderers/pdf_builder.py [#] — 1.7.1 R4, a comment about a URL's
     # width; names the round's instrument, asserts nothing about its status.
     'ReportLab\'s default splitLongWords=1 cuts a word wider than the line at whatever character fits: the CY 2026 Application Materials URL — the one link the round-provenance note tells the reader to re-verify against — rendered as ".../pro" / "grams-training/..."':
@@ -1072,10 +1042,7 @@ ROUND_STATUS_CLAIMS = {
     '``"<CDE name> — NMTC CY 2026 Allocation Application"``, round permitting.':
         (),
 
-    # rendered_baseline/excel.txt
-    # rendered_baseline/markdown.txt
-    # rendered_baseline/pdf.txt
-    # rendered_baseline/word.txt
+    # closed_state_note/2026-11-11, closed_state_note/2027-01-14, closed_state_note/2027-01-15, rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/word.txt
     "To be eligible to apply in CY 2026 an organization must EITHER already be a certified CDE as of the NOAA's Federal Register publication date, September 15, 2026, OR submit its CDE Certification Application through AMIS by 11:59 p.m. ET on September 22, 2026.":
         (('NOAA', True),),
 
@@ -1095,10 +1062,7 @@ ROUND_STATUS_CLAIMS = {
     'So Table 1 is CARRIED, every row, as ``NOAA_TABLE_1``; the two deadlines the note names by role are lookups into it; ``HARD_EXTERNAL_DEADLINES`` is derived from it; paragraphs 2-4 of the note are COMPUTED against the Eastern date so "still ahead" and "has passed" are true on both sides of every row; and ``tests/test_noaa_table_1`` compares the constant to the Federal Register\'s own typesetting of the table, carried verbatim in ``tests/noaa_2026_18883_table_1.txt``, rather than to prose derived from the constant.':
         (),
 
-    # rendered_baseline/excel.txt
-    # rendered_baseline/markdown.txt
-    # rendered_baseline/pdf.txt
-    # rendered_baseline/word.txt
+    # closed_state_note/2026-11-11, closed_state_note/2027-01-14, closed_state_note/2027-01-15, rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/pdf.txt, rendered_baseline/word.txt
     'The NOAA adds that the CDFI Fund will not provide allocation authority to an Applicant that is not certified as a CDE.':
         (),
 
@@ -1133,10 +1097,6 @@ ROUND_STATUS_CLAIMS = {
     "Paragraph 0 states that the CY 2026 Application IS published and that this tool STILL encodes CY 2024-2025; paragraph 1 points at where the CY 2026 materials are; paragraph 4's provenance says when the publication was confirmed.":
         (('APPLICATION', True),),
 
-    # rendered_baseline/excel.txt / markdown.txt / pdf.txt / word.txt
-    'Provenance: the CY 2026 NOAA is Federal Register document 2026-18883, filed September 14, 2026 and published September 15, 2026; the CY 2026 Application Materials were confirmed published on October 8, 2026.':
-        (('NOAA', True), ('APPLICATION', True)),
-
     # nmtcapp/renderers/_round_provenance.py
     'Provenance: the {} NOAA is Federal Register document {}, filed {} and published {}; {}.':
         (('NOAA', True),),
@@ -1149,13 +1109,9 @@ ROUND_STATUS_CLAIMS = {
     'So the text below tells a CDE **what to re-check against the CY 2026 Application**, and where it is, not that it cannot rely on anything.':
         (),
 
-    # rendered_baseline/excel.txt / markdown.txt / pdf.txt / word.txt
+    # closed_state_note/2026-11-11, closed_state_note/2027-01-14, closed_state_note/2027-01-15, rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/pdf.txt, rendered_baseline/word.txt
     'THE CY 2026 ALLOCATION APPLICATION AND ITS APPLICATION MATERIALS ARE PUBLISHED: the CDFI Fund released them on September 17, 2026 (https://www.cdfifund.gov/news/741), and this tool confirmed the Application itself on September 17, 2026.':
         (('APPLICATION', True),),
-
-    # rendered_baseline/excel.txt / markdown.txt / pdf.txt / word.txt
-    'THE CY 2026 ROUND HAS OPENED: the CY 2026 NOAA IS PUBLISHED — Federal Register document 2026-18883, publication date September 15, 2026 — and it makes $5 billion available, with applications due 5:00 p.m. ET on November 10, 2026.':
-        (('NOAA', True),),
 
     # nmtcapp/renderers/_round_provenance.py [#]
     'The CDFI Fund opened the CY 2026 round and released the Allocation Application on 2026-09-17 (``UPCOMING_APPLICATION_ANNOUNCEMENT_URL``); the PDF was retrieved the same day and its title page ("NEW MARKETS TAX CREDIT PROGRAM 2026 APPLICATION", "CY 2026 NMTC Allocation Application") and OMB control number read -- see the ``UPCOMING_APPLICATION_*`` pins below.':
@@ -1217,10 +1173,6 @@ ROUND_STATUS_CLAIMS = {
     'the {} Application Materials were confirmed published on {}':
         (),
 
-    # rendered_baseline/excel.txt / rendered_baseline/markdown.txt / rendered_baseline/pdf.txt / rendered_baseline/word.txt
-    'Already passed: Community Development Entity (CDE) Certification Application deadline — 11:59 p.m. ET on September 22, 2026 (Electronically via AMIS); Request to modify CDE certification service area — 11:59 p.m. ET on September 22, 2026 (Electronically via AMIS); Subsidiary CDE Certification Application for meeting Qualified Equity Investment (QEI) issuance thresholds — 11:59 p.m. ET on September 22, 2026 (Electronically via AMIS) [prior Allocatees]; CY 2026 Allocation Application Registration — 5:00 p.m. ET on October 6, 2026 (Electronically via AMIS).':
-        (),
-
     # --- R1 (2026-09-18): CY 2026 Question 25(b) fifth area type; CY 2026 page citations; RECHECK_ITEMS item 6 ---
 
     # streamlit_app/pages/4_About_and_Methodology.py
@@ -1262,10 +1214,6 @@ ROUND_STATUS_CLAIMS = {
     # 1.7.1 R4: the PDF's own spelling of this sentence — with the URL cut at
     # 'gov/pro' / 'grams-training' — is gone; the PDF now renders the sentence
     # the other three surfaces render, which is the key below.
-
-    # rendered_baseline/excel.txt / rendered_baseline/markdown.txt / rendered_baseline/word.txt
-    "But it is a PROXY for the CY 2026 instrument, not that instrument, and that instrument is AVAILABLE NOW: every round-specific figure in this document must be re-verified against the CY 2026 Application Materials, which the CDFI Fund publishes at https://www.cdfifund.gov/programs-training/programs/new-markets-tax-credit/apply-step — specifically: the allocation authority and the number of awards available; the CDE certification deadline for eligibility; Question 25's QLICI-denominated commitment levels, its area-type lists and its ladder; Question 22's QLICI-denominated Non-Metropolitan minimum and maximum; Question 15's product-flexibility ladder; the scoring thresholds — as of October 8, 2026 this tool had not found a published CY 2026 Review Process, and the thresholds this document applies are the CY 2024-2025 Review Process's.":
-        (('APPLICATION', True),),
 
     # nmtcapp/renderers/_question_25.py [#]
     'CY 2026 Application, printed p.':
@@ -1418,6 +1366,50 @@ ROUND_STATUS_CLAIMS = {
     # nmtcapp/renderers/_question_25.py
     'nmtcapp.renderers._question_25: the set-union of Q25A_ITEMS_1_TO_5, Q25A_ITEMS_6_TO_12 and Q25B_AREA_TYPES has {} distinct area types; the CY 2026 Application has 15 (12 in 25(a) + 5 in 25(b) - 2 shared).':
         (),
+
+    # --- 1.7.4 post-close: closed-state keys as of LAST_VERIFIED = 2026-12-14 (human CDFI Fund check). Classified by hand; the open-branch and 2026-10-08 keys they replace were deleted, not date-swapped ---
+
+    # rendered_baseline/pdf.txt
+    'AMIS) [prior Allocatees]; Amendment request to remove a Controlling Entity from Allocation Agreement(s) — 11:59 p.m. ET on November 3, 2026 (Electronically via AMIS) [prior Allocatees]; Last day to contact CDFI Fund staff — 5:00 p.m. ET on November 6, 2026 (Electronically via AMIS); CY 2026 Allocation Application deadline (including required Attachments) — 5:00 p.m. ET on November 10, 2026 (Electronically via AMIS).':
+        (),
+
+    # rendered_baseline/pdf.txt
+    'Already passed: Community Development Entity (CDE) Certification Application deadline — 11:59 p.m. ET on September 22, 2026 (Electronically via AMIS); Request to modify CDE certification service area — 11:59 p.m. ET on September 22, 2026 (Electronically via AMIS); Subsidiary CDE Certification Application for meeting Qualified Equity Investment (QEI) issuance thresholds — 11:59 p.m. ET on September 22, 2026 (Electronically via AMIS) [prior Allocatees]; CY 2026 Allocation Application Registration — 5:00 p.m. ET on October 6, 2026 (Electronically via AMIS); Amendment request to add Subsidiary CDEs to Allocation Agreements for meeting QEI issuance thresholds — 11:59 p.m. ET on November 3, 2026 (Electronically via':
+        (),
+
+    # rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/pdf.txt, rendered_baseline/word.txt
+    'As of December 14, 2026 (Eastern), this tool encodes the CY 2024-2025 NMTC Allocation Application, which is closed and awarded (it opened 19 Nov 2024, closed 29 Jan 2025, and was awarded 23 Dec 2025 with $10 billion in allocation authority).':
+        (),
+
+    # closed_state_note/2026-11-11, closed_state_note/2027-01-14, closed_state_note/2027-01-15, rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/pdf.txt, rendered_baseline/word.txt
+    "But it is a PROXY for the CY 2026 instrument, not that instrument, and the CY 2026 Application Materials were published at https://www.cdfifund.gov/programs-training/programs/new-markets-tax-credit/apply-step (confirmed December 14, 2026): every round-specific figure in this document must be re-verified against the Application Materials of the round you file into — specifically: the allocation authority and the number of awards available; the CDE certification deadline for eligibility; Question 25's QLICI-denominated commitment levels, its area-type lists and its ladder; Question 22's QLICI-denominated Non-Metropolitan minimum and maximum; Question 15's product-flexibility ladder; the scoring thresholds — as of December 14, 2026 this tool had not found a published CY 2026 Review Process, and the thresholds this document applies are the CY 2024-2025 Review Process's.":
+        (('APPLICATION', True),),
+
+    # closed_state_note/2026-11-11, closed_state_note/2027-01-14, closed_state_note/2027-01-15, rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/pdf.txt, rendered_baseline/word.txt
+    'Provenance: the CY 2026 NOAA is Federal Register document 2026-18883, filed September 14, 2026 and published September 15, 2026; the CY 2026 Application Materials were confirmed published on December 14, 2026.':
+        (('NOAA', True), ('APPLICATION', True)),
+
+    # rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/pdf.txt, rendered_baseline/word.txt
+    'THE APPLICATION DEADLINE IN TABLE 1 OF THE NOAA, 5:00 p.m. ET on November 10, 2026, HAS PASSED as of December 14, 2026 (Eastern).':
+        (),
+
+    # rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/pdf.txt, rendered_baseline/word.txt
+    'THE CY 2026 APPLICATION DEADLINE IN TABLE 1 OF THE NOAA HAS PASSED AS OF December 14, 2026 (Eastern).':
+        (),
+
+    # rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/pdf.txt, rendered_baseline/word.txt
+    # Matches _ASSERTION_SHAPE, so it cannot be (); classified as its
+    # closed_state_note/2026-11-11 sibling is: it states Table 1 of a published NOAA.
+    'THE CY 2026 DEADLINES STILL AHEAD, COMPUTED FROM TABLE 1 OF THE NOAA AGAINST THE EASTERN DATE THIS DOCUMENT WAS GENERATED, December 14, 2026: 2 of the 10 deadlines in Table 1 are still ahead after today — QEI Issuance and Qualified Low Income Community Investments (QLICIs) requirements deadline — 11:59 p.m. ET on January 7, 2027 (Not Applicable) [prior Allocatees]; Report QEIs and certify QLICIs deadline — 11:59 p.m. ET on January 14, 2027 (Electronically via AMIS) [prior Allocatees].':
+        (('NOAA', True),),
+
+    # rendered_baseline/pdf.txt -- the closed-state reflow now breaks this
+    # sentence before "Federal Register publication date", so the piece
+    # carries no publication statement and is classified on its own text.
+    # The whole sentence keeps its ('NOAA', True) key on the other surfaces.
+    "To be eligible to apply in CY 2026 an organization must EITHER already be a certified CDE as of the NOAA's":
+        (),
+
 }
 
 #: Why a selected segment that DOES carry publication-status vocabulary still
@@ -1437,12 +1429,8 @@ NON_CLAIM_REASONS = {
         "Paragraph 0's cited-round sentence, dated 'As of <ET date> (Eastern)' since 1.7.4. About the CITED round: the instrument this package encodes is closed and awarded, and 'opened' is CY 2024-2025's own opening date (CITED_ROUND_TIMELINE). Neither CY 2026 constant is addressed.",
     'As of November 11, 2026 (Eastern), this tool encodes the CY 2024-2025 NMTC Allocation Application, which is closed and awarded (it opened 19 Nov 2024, closed 29 Jan 2025, and was awarded 23 Dec 2025 with $10 billion in allocation authority).':
         "Paragraph 0's cited-round sentence, dated 'As of <ET date> (Eastern)' since 1.7.4. About the CITED round: the instrument this package encodes is closed and awarded, and 'opened' is CY 2024-2025's own opening date (CITED_ROUND_TIMELINE). Neither CY 2026 constant is addressed.",
-    'As of October 8, 2026 (Eastern), this tool encodes the CY 2024-2025 NMTC Allocation Application, which is closed and awarded (it opened 19 Nov 2024, closed 29 Jan 2025, and was awarded 23 Dec 2025 with $10 billion in allocation authority).':
-        "Paragraph 0's cited-round sentence, dated 'As of <ET date> (Eastern)' since 1.7.4. About the CITED round: the instrument this package encodes is closed and awarded, and 'opened' is CY 2024-2025's own opening date (CITED_ROUND_TIMELINE). Neither CY 2026 constant is addressed.",
     'As of {} (Eastern), this tool encodes the {} NMTC Allocation Application, which is {} (it opened {}, closed {}, and was awarded {} with $10 billion in allocation authority).':
         "Paragraph 0's cited-round sentence, dated 'As of <ET date> (Eastern)' since 1.7.4. About the CITED round: the instrument this package encodes is closed and awarded, and 'opened' is CY 2024-2025's own opening date (CITED_ROUND_TIMELINE). Neither CY 2026 constant is addressed.",
-    'THE CY 2026 DEADLINES STILL AHEAD, COMPUTED FROM TABLE 1 OF THE NOAA AGAINST THE EASTERN DATE THIS DOCUMENT WAS GENERATED, October 8, 2026: 6 of the 10 deadlines in Table 1 are still ahead after today — Amendment request to add Subsidiary CDEs to Allocation Agreements for meeting QEI issuance thresholds — 11:59 p.m. ET on November 3, 2026 (Electronically via AMIS) [prior Allocatees]; Amendment request to remove a Controlling Entity from Allocation Agreement(s) — 11:59 p.m. ET on November 3, 2026 (Electronically via AMIS) [prior Allocatees]; Last day to contact CDFI Fund staff — 5:00 p.m. ET on November 6, 2026 (Electronically via AMIS); CY 2026 Allocation Application deadline (including required Attachments) — 5:00 p.m. ET on November 10, 2026 (Electronically via AMIS); QEI Issuance and Qualified Low Income Community Investments (QLICIs) requirements deadline — 11:59 p.m. ET on January 7, 2027 (Not Applicable) [prior Allocatees]; Report QEIs and certify QLICIs deadline — 11:59 p.m. ET on January 14, 2027 (Electronically via AMIS) [prior Allocatees].':
-        "Paragraph 4's computed 'still ahead after today' list (1.7.4 wording). 'Issuance' is the QEI-issuance row's NAME from Table 1 and 'Application' occurs only in row titles; the sentence says which deadlines fall after the generation date and nothing about whether the NOAA or the Application has published.",
     'The NMTC Review Process is an AWARD document, published with the award announcement: the one date this package carries itself is ``CITED_ROUND_TIMELINE["awarded"]`` (CY 2024-2025, 23 Dec 2025); the R1 build prompt reports the same same-day pattern for CY 2022 (22 Sep 2023) and CY 2023 (19 Sep 2024) from the CDFI Fund\'s Step 3 | Award Announcement page, and reports a stated CY 2026 award timing -- not re-verified by this tool, not in the NOAA\'s Federal Register text nor news/741 (both searched 2026-09-18), and contradicted between two Fund pages at the 1.7.3 re-check (the CHANGELOG records both phrasings; this package renders neither).':
         "The comment above RECHECK_ITEMS explaining item 6's R1 rewrite, 1.7.4 wording with the award-timing phrase removed. 'published' is the historical fact that a round's Review Process appears with its award announcement (CY 2024-2025's on 23 Dec 2025, CITED_ROUND_TIMELINE). It asserts nothing about a CY 2026 NOAA or Application.",
     # nmtcapp/renderers/_round_provenance.py [#]
@@ -1621,10 +1609,6 @@ NON_CLAIM_REASONS = {
     'the {} Application Materials were confirmed published on {}':
         "The TRUE branch of _application_publication_clauses, paragraph 4's provenance clause. Its rendered form is registered above as an APPLICATION-published claim; the template's polarity is bound by the conditional, proven by the mutation test.",
 
-    # rendered_baseline/excel.txt / rendered_baseline/markdown.txt / rendered_baseline/pdf.txt / rendered_baseline/word.txt
-    'Already passed: Community Development Entity (CDE) Certification Application deadline — 11:59 p.m. ET on September 22, 2026 (Electronically via AMIS); Request to modify CDE certification service area — 11:59 p.m. ET on September 22, 2026 (Electronically via AMIS); Subsidiary CDE Certification Application for meeting Qualified Equity Investment (QEI) issuance thresholds — 11:59 p.m. ET on September 22, 2026 (Electronically via AMIS) [prior Allocatees]; CY 2026 Allocation Application Registration — 5:00 p.m. ET on October 6, 2026 (Electronically via AMIS).':
-        "The rendered Table 1 'Already passed' list, computed against the generation date. Its one status-vocabulary word, 'issuance', is inside the instrument's own row title 'Subsidiary CDE Certification Application for meeting Qualified Equity Investment (QEI) issuance thresholds', and 'Application' occurs only in row titles ('Community Development Entity (CDE) Certification Application deadline', 'CY 2026 Allocation Application Registration'); the sentence states which Table 1 deadlines are behind the generation date and asserts nothing about whether the NOAA or the Application has published.",
-
     # --- R1 (2026-09-18) ---
 
     # streamlit_app/pages/4_About_and_Methodology.py
@@ -1635,6 +1619,16 @@ NON_CLAIM_REASONS = {
     "Q25(b)(i)'s TOP RUNG, not a bar: the ladder is 0/5/10/15/20 over _question_25.Q25B_AREA_TYPES (five in CY 2026), and 20 opens a 20-100% field.":
         "The trailing comment on DEEP_DISTRESS_MIN_PCT (R1: the count now points at _question_25.Q25B_AREA_TYPES). 'opens' is the 20 rung opening a 20-100% field; it asserts nothing about whether a CY 2026 instrument has published.",
 
+
+
+    # --- 1.7.4 post-close (LAST_VERIFIED = 2026-12-14) ---
+    # rendered_baseline/pdf.txt
+    'Already passed: Community Development Entity (CDE) Certification Application deadline — 11:59 p.m. ET on September 22, 2026 (Electronically via AMIS); Request to modify CDE certification service area — 11:59 p.m. ET on September 22, 2026 (Electronically via AMIS); Subsidiary CDE Certification Application for meeting Qualified Equity Investment (QEI) issuance thresholds — 11:59 p.m. ET on September 22, 2026 (Electronically via AMIS) [prior Allocatees]; CY 2026 Allocation Application Registration — 5:00 p.m. ET on October 6, 2026 (Electronically via AMIS); Amendment request to add Subsidiary CDEs to Allocation Agreements for meeting QEI issuance thresholds — 11:59 p.m. ET on November 3, 2026 (Electronically via':
+        "The PDF's wrap of the closed-state Table 1 'Already passed' list at LAST_VERIFIED = 2026-12-14: the PDF breaks the list after '(Electronically via', so this piece ends mid-row. Its status-vocabulary word 'issuance' is inside Table 1's own row titles ('... (QEI) issuance thresholds'), and 'Application' occurs only in row titles; it states which deadlines are behind the generation date and asserts nothing about whether the NOAA or the Application has published.",
+
+    # rendered_baseline/excel.txt, rendered_baseline/markdown.txt, rendered_baseline/pdf.txt, rendered_baseline/word.txt
+    'As of December 14, 2026 (Eastern), this tool encodes the CY 2024-2025 NMTC Allocation Application, which is closed and awarded (it opened 19 Nov 2024, closed 29 Jan 2025, and was awarded 23 Dec 2025 with $10 billion in allocation authority).':
+        "Paragraph 0's cited-round sentence, dated 'As of <ET date> (Eastern)' since 1.7.4, here at LAST_VERIFIED = 2026-12-14. About the CITED round: the instrument this package encodes is closed and awarded, and 'opened' is CY 2024-2025's own opening date (CITED_ROUND_TIMELINE). Neither CY 2026 constant is addressed.",
 
 }
 
@@ -2361,8 +2355,10 @@ def test_the_closed_state_items_contribute_segments_no_open_state_item_has(scan)
     cannot cross ``_MIN_SELECTED_SEGMENTS`` (the v1 audit's N4: MC11's floor
     branch could not fire) -- so this asserts it directly: the note rendered
     at ``CLOSED_STATE_DATES`` contributes at least one selected segment that
-    no open-state item (baseline or source) contains, and so does EACH date,
-    because each renders a P4 shape no other item does. Deleting the closed
+    no other item (baseline or source) contains, and so does EACH date. The
+    two January dates render P4 shapes no other item does; 2026-11-11 has
+    differed from the baselines only by its date since ``LAST_VERIFIED``
+    moved to 2026-12-14 (1.7.4 post-close). Deleting the closed
     items from ``corpus()`` turns this test red by name (proof recorded in
     the 1.7.4 build report).
     """
@@ -2375,12 +2371,12 @@ def test_the_closed_state_items_contribute_segments_no_open_state_item_has(scan)
     wanted = {CLOSED_STATE_LABEL + iso for iso in CLOSED_STATE_DATES}
     assert set(closed) == wanted, (
         f"closed-state corpus items selected: {sorted(closed)}; expected "
-        f"{sorted(wanted)}. The closed branch is reaching this gate only as "
-        "f-string skeletons.")
+        f"{sorted(wanted)}. A pinned closed-state "
+        "shape is missing from the corpus.")
     for label in sorted(closed):
         own = closed[label] - open_state
         assert own, (
-            f"{label} contributes no selected segment that the open-state "
+            f"{label} contributes no selected segment that the rest of the "
             "corpus lacks, so it adds nothing this gate would not see anyway")
 
 

@@ -5,15 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [1.7.4] — UNRELEASED
+## [1.7.4] — 2026-12-18
 
 **PATCH. THE ROUND CLOSE: THE NOTE HAS A RENDERING FOR THE DAY AFTER THE CY
 2026 APPLICATION DEADLINE.** No threshold, weight, band, gate, grade or score
-moves; no Table 1 date, allocation figure or URL moves; `LAST_VERIFIED` is
-not moved by this build (it is moved on the release day by
-`scripts/lv_bump.py`, below). Methodology: round-close v2 with the v2.1
-delta, hostile-audited (v1 FIX FIRST → v2 re-audit FIX FIRST → v2.1
-edit-check SHIP).
+moves; no Table 1 date, allocation figure or URL moves. Released after the
+November 10, 2026 application deadline, so the closed state is the state it
+ships in. `LAST_VERIFIED` moves from 2026-10-08 to 2026-12-14, and it got
+there in this order: a human CDFI Fund check on 2026-12-14 (recorded under
+"Human check" below); then one commit that moved `LAST_VERIFIED` from
+2026-10-08 to 2026-12-14, with the closed-state fixtures regenerated and
+re-keyed in it; then a fresh hostile audit before the tag. Methodology:
+round-close v2 with the v2.1 delta, hostile-audited (v1 FIX FIRST → v2
+re-audit FIX FIRST → v2.1 edit-check SHIP); post-close v2 with the v2.1
+delta (see "Post-close" below).
 
 ### What a user sees move
 
@@ -105,9 +110,10 @@ Baselines regenerated with `python -B -m tests.regen_rendered_baseline`:
 
 > **41 insertions, 39 deletions** in `tests/rendered_baseline/`, measured
 > `eecf16b`..`dbe48f7`, in `excel.txt`, `markdown.txt`, `pdf.txt` and `word.txt`.
-> *(Measured to the build commit that regenerated the baselines, not to
-> `HEAD`, so the release-day `LAST_VERIFIED` bump -- which moves the
-> baselines again, by date substitution only -- cannot make it false.)*
+> *(Measured to the round-close build commit that regenerated the
+> baselines, not to `HEAD`: the post-close commit regenerated them again at
+> `LAST_VERIFIED` = 2026-12-14 (see "Post-close" below), and this figure
+> describes the round-close regeneration only.)*
 
 * `tests/test_round_status_consistency.py`: 41 keys added, each classified
   by hand, 13 dead keys removed; the stale typed counts in comments replaced by `--counts`.
@@ -136,26 +142,56 @@ Baselines regenerated with `python -B -m tests.regen_rendered_baseline`:
   is a future round" (Q7); the local-date "Generated on" stamps beside the
   Eastern "As of" (Q8); the sample round label (Q1).
 
-### Release-day procedure (`scripts/`)
+### Post-close: `LAST_VERIFIED` = 2026-12-14
 
-`scripts/lv_bump.py` is the only edit after the audit: it moves
-`LAST_VERIFIED` and every fixture spelling of it, refuses a bump that
-crosses a Table 1 row, sets this heading's date and `CITATION.cff`'s
-`date-released` to the tag date, and adds one record line below the
-human-check marker. `scripts/lv_bump_check.py`, run from the audited head
-on the committed bump, requires everything else to be byte-identical after
-substitution (the PDF baseline is compared by token, with page-header runs
-removed; its guard is `tests/test_rendered_output_baseline.py`) and this
-entry to change by additions between the markers only.
+The human check came first and is recorded below. Then one commit, made by
+hand: `scripts/lv_bump.py` and `scripts/lv_bump_check.py` were not used, and
+must not be until two closed-state defects in them, recorded for the next
+`LAST_VERIFIED` move, are fixed and audited. Two earlier
+builds of this commit were audited FIX FIRST; this commit is the rebuild
+with both audits' blocking findings applied. It:
+
+* moves `LAST_VERIFIED` in `renderers/_round_provenance.py` from 2026-10-08
+  to 2026-12-14, and replaces the comment above it, which described the
+  `lv_bump.py` procedure, with one that says how this value was set. No
+  other line of that module spells the value, in either form.
+* regenerates the four rendered baselines (`python -B -m
+  tests.regen_rendered_baseline`). Each was checked equal to a direct render
+  of the code at Eastern date 2026-12-14, in all four formats, and unequal
+  at 2026-12-13 and 2026-12-15.
+* re-keys the three registries against the closed-state text at 2026-12-14.
+  Entries that no longer render were deleted, not date-swapped; every new
+  entry was classified by hand. `tests/invariant_allowlist.txt`: 14 open-branch
+  rows deleted, 2 closed-branch rows added (the Markdown and Word lines that
+  carry the whole note), each justified against the NOAA and the Step 2: Apply
+  page. `tests/attribution_allowlist.txt`: 1 row deleted (the open "available
+  now … which the cdfi fund publishes at" clause; the closed wording names no
+  authority). `tests/test_round_status_consistency.py`: 9 keys deleted and 9
+  added, 3 written non-claim reasons deleted and 2 added.
+* sets `CITATION.cff`'s `date-released` to this heading's date, with a new
+  gate, `tests/test_citation_matches_changelog.py`, holding the two together.
+* makes the release workflow's sdist job copy `CHANGELOG.md` and
+  `CITATION.cff` out of the unpacked tarball, failing the step if either is
+  missing, so the gates that read them run against the tarball instead of
+  skipping there; `scripts/release_probe.sh` copies the same two files.
+  `MAX_SDIST_SKIPS` goes from 80 to 73, the skip count measured from a
+  real sdist with the job's own steps (81 without the copy).
 
 ### Human check
 
 <!-- human-check:begin -->
+Human CDFI Fund check, 2026-12-14 (US Eastern), by Jay Patel.
+
+1. Application deadline: no extension or change to 5:00 p.m. ET on November 10, 2026 (Step 2: Apply page; CDFI Fund news).
+2. NOAA 2026-18883, section III.A.6(a): the QEI issuance and QLICI thresholds are an exception to prior award recipients' eligibility to apply, and a CDE "is not eligible to receive an NMTC Allocation pursuant to this NOAA" if an Affiliate of the Applicant is a prior Allocatee and has not met them. This matches the tool's reading: the January 7 and January 14, 2027 rows concern CY 2026 applicants that are prior Allocatees.
+3. Federal Register: no correction or amendment to 2026-18883 published on or after 2026-09-15. The only other NMTC documents are 2026-21455 (Oct 20) and 2026-22240 (Oct 30), both Paperwork Reduction Act notices.
+4. No CY 2026 Review Process, award announcement or CY 2027 NOAA has been published. The Step 2: Apply page gives awards as "Fall 2027".
+5. The Step 2: Apply page is live and offers the CY 2026 Application materials (FAQs and webinar updated October 21, 2026).
 <!-- human-check:end -->
 
 ### Census and verification
 
-* Published test counts re-derived: 2,113 → 2,165 in `README.md`,
+* Published test counts re-derived: 2,113 → 2,164 in `README.md`,
   `CONTRIBUTING.md`, `streamlit_app/app.py` and this entry
   (`pytest tests/ --collect-only -q`). The README badge moves with them.
 

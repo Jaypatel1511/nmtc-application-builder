@@ -683,11 +683,13 @@ def next_hard_deadline(today=None):
 #: the package could have complained before 2026-10-16. See the cadence note
 #: below and the 1.6.5 CHANGELOG entry for what was and was not done about it.
 #:
-#: BUMPED ONLY BY ``lv_bump.py`` (1.7.4). The bump is the one post-audit edit
-#: of a release, and its checker compares every changed file to the audited
-#: head with only this date substituted. So no other line of this module may
-#: spell this value, in either form.
-LAST_VERIFIED = "2026-10-08"
+#: SET BY HAND IN AN AUDITED COMMIT (1.7.4 post-close): moved after a human
+#: CDFI Fund check on the date it holds, in the commit that regenerated and
+#: re-keyed the closed-state fixtures, certified by a hostile audit; nothing
+#: edits it after the audit. scripts/lv_bump.py and lv_bump_check.py were NOT
+#: used and must not be until their Q5 defects are fixed and audited. No other
+#: line of this module may spell this value, in either form.
+LAST_VERIFIED = "2026-12-14"
 
 #: How long a verification stays good for, in days. A CADENCE, NOT A
 #: DEADLINE (1.6.4 fix round, R2): the question the expiry asks is "has a

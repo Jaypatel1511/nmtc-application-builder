@@ -3,9 +3,11 @@
 WHY THIS MODULE EXISTS (methodology v1 audit N5). Every fixture gate --
 the rendered baselines, the invariant allowlist, the attribution allowlist,
 the status registry -- renders the note as of ``LAST_VERIFIED``
-(``tests/conftest.provenance_note_as_verified``), and ``LAST_VERIFIED`` is
-before the application deadline. So the closed-state branch would otherwise
-ship without ever passing through a renderer, the attribution scan, a
+(``tests/conftest.provenance_note_as_verified``), and when
+this module was written ``LAST_VERIFIED`` was before the application
+deadline (the 1.7.4 post-close commit moved it past). So the closed-state
+branch would otherwise have shipped without ever passing through a
+renderer, the attribution scan, a
 Streamlit page, ``RecommendationSet.summary()`` or a notebook. Each test
 here pins the Eastern date to a closed-state day and renders through the
 real surface; each was proven by a mutation that freezes ONLY that
@@ -17,8 +19,8 @@ edit cannot move both sides of a comparison.
 
 SURFACES NOT GATED HERE, BY DISPOSITION (v2.1 item 5): notebooks 01/02 call
 ``app.generate()`` with no date argument, the path the format tests below
-prove; the docs-site sample output is a build artifact, redeployed by hand
-after the close (CHANGELOG 1.7.4, runbook step 9).
+prove; the docs-site sample output is a build artifact, redeployed by the
+release workflow's ``docs`` job at the tag.
 """
 from __future__ import annotations
 

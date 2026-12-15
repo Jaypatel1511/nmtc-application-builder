@@ -291,6 +291,21 @@ jobs:
           # file the run emits PytestUnknownMarkWarning, deselects nothing, and
           # --strict-markers turns it into a collection error.
           cp "${SRC}/pyproject.toml" "${TESTDIR}/pyproject.toml"
+          # CHANGELOG.md and CITATION.cff come from the tarball too (1.7.4
+          # post-close, build-audit B2). MANIFEST.in ships both, and the gates
+          # that read them -- test_citation_matches_changelog, the version and
+          # count claims in test_small_claims, test_test_count_claims and
+          # test_version_labels -- took their checkout-marker skip here while
+          # the files sat in ${SRC}. Copied, they run against the tarball's own
+          # release declaration. A missing file FAILS this step: it must never
+          # turn back into a silent skip.
+          for shipped in CHANGELOG.md CITATION.cff; do
+            if [ ! -f "${SRC}/${shipped}" ]; then
+              echo "::error::sdist is missing ${shipped} — check MANIFEST.in (include ${shipped})"
+              exit 1
+            fi
+            cp "${SRC}/${shipped}" "${TESTDIR}/${shipped}"
+          done
           cd "${TESTDIR}"
 
           ORIGIN="$("${VPY}" -c 'import nmtcapp; print(nmtcapp.__file__)')"
@@ -1433,7 +1448,7 @@ jobs:
           # package and read no pruned tree, measured in the tarball at 20
           # passed / 0 skipped. The two are R10's fourth test-count claim
           # site, CHANGELOG.md, and the scope proof beside it: MANIFEST.in
-          # ships CHANGELOG.md and this job does not copy it out, so both take
+          # ships CHANGELOG.md and this job did not then copy it out, so both took
           # the same checkout-marker skip CONTRIBUTING.md has taken since
           # 1.3.1. The ceiling was raised by the measurement, not to buy room.
           #

@@ -12,9 +12,9 @@
 # (1.66.x on 2026-10-24); pass "streamlit==1.65.0" for the floor run.
 set -u
 MODE=$1; ARG=$2; SDIST=$3; ST=${4:-streamlit}
-#: SUITE_AT: the frozen instant for the sdist suite (release day: the closed
-#: state, 2026-11-11 05:01:00 UTC).
-SUITE_AT=${SUITE_AT:-2026-11-11 05:01:00}
+#: SUITE_AT: the frozen instant for the sdist suite (release day,
+#: 2026-12-18 17:00:00 UTC).
+SUITE_AT=${SUITE_AT:-2026-12-18 17:00:00}
 W=$(mktemp -d /tmp/rcprobe.XXXX)
 fail=0
 #: PROBE_PYTHON: the interpreter the fresh venv is made from (default 3.12).
@@ -76,9 +76,10 @@ for U in "2026-11-10 21:59:00" "2026-11-10 22:01:00" "2026-11-11 05:01:00" "2027
   if [ "$STRAY" = 0 ]; then echo "  ok   [every 2027 is a row date or the generation date]"; else echo "  FAIL [stray 2027 on $STRAY line(s)]"; fail=1; fi
 done
 # sdist suite, the release.yml way: copy ONLY tests/ streamlit_app/ README.md
-# pyproject.toml into a directory with NO nmtcapp/, --import-mode=importlib.
+# pyproject.toml CHANGELOG.md CITATION.cff into a directory with NO nmtcapp/,
+# --import-mode=importlib. A failed copy is a FAIL, never a silent skip.
 mkdir -p "$W/sd" && tar -xzf "$SDIST" -C "$W/sd" && SD=$(ls -d "$W"/sd/*/)
-mkdir "$W/run" && cp -r "$SD/tests" "$SD/streamlit_app" "$SD/README.md" "$SD/pyproject.toml" "$W/run/"
+mkdir "$W/run" && cp -r "$SD/tests" "$SD/streamlit_app" "$SD/README.md" "$SD/pyproject.toml" "$SD/CHANGELOG.md" "$SD/CITATION.cff" "$W/run/" || { echo "  FAIL [could not copy the sdist files into the run dir]"; fail=1; }
 [ -e "$W/run/nmtcapp" ] && { echo "  FAIL [nmtcapp/ present in run dir]"; fail=1; }
 cd "$W/run"
 ORIGIN=$("$W/venv/bin/python" -c "import nmtcapp; print(nmtcapp.__file__)")

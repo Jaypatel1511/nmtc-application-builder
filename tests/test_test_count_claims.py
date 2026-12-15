@@ -216,9 +216,9 @@ def test_a_published_test_count_is_the_one_the_tree_collects(
     path = os.path.join(_ROOT, *relpath.split("/"))
     if not os.path.exists(path):
         # THE SDIST JOB DOES NOT PUT EVERY SURFACE BESIDE tests/. It copies
-        # only tests/, streamlit_app/, README.md and pyproject.toml out of the
-        # tarball, so CONTRIBUTING.md and CHANGELOG.md are shipped but not
-        # present at runtime there. Found by running this round's change
+        # tests/, streamlit_app/, README.md, pyproject.toml, CHANGELOG.md and
+        # CITATION.cff out of the tarball, so CONTRIBUTING.md is shipped but
+        # not present at runtime there. Found by running this round's change
         # through the job's actual invocation, where it was a
         # FileNotFoundError rather than a skip.
         #
@@ -365,7 +365,7 @@ def test_the_changelog_claim_is_scoped_to_the_current_entry(collected):
     """
     path = os.path.join(_ROOT, "CHANGELOG.md")
     if not os.path.exists(path):
-        pytest.skip("CHANGELOG.md is not beside tests/ (sdist run directory)")
+        pytest.skip("CHANGELOG.md is not beside tests/")
     whole = open(path, encoding="utf-8").read()
     entry = _current_changelog_entry(whole)
 
