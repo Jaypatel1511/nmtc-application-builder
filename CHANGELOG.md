@@ -5,6 +5,196 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.7.4] — 2026-12-18
+
+**PATCH. THE ROUND CLOSE: THE NOTE HAS A RENDERING FOR THE DAY AFTER THE CY
+2026 APPLICATION DEADLINE.** No threshold, weight, band, gate, grade or score
+moves; no Table 1 date, allocation figure or URL moves. Released after the
+November 10, 2026 application deadline, so the closed state is the state it
+ships in. `LAST_VERIFIED` moves from 2026-10-08 to 2026-12-14, and it got
+there in this order: a human CDFI Fund check on 2026-12-14 (recorded under
+"Human check" below); then one commit that moved `LAST_VERIFIED` from
+2026-10-08 to 2026-12-14, with the closed-state fixtures regenerated and
+re-keyed in it; then a fresh hostile audit before the tag. Methodology:
+round-close v2 with the v2.1 delta, hostile-audited (v1 FIX FIRST → v2
+re-audit FIX FIRST → v2.1 edit-check SHIP); post-close v2 with the v2.1
+delta (see "Post-close" below).
+
+### What a user sees move
+
+* **Paragraph 0 is dated**, in both branches: "As of {date} (Eastern), this
+  tool encodes …". A saved Word or PDF file, a circulated workbook and the
+  docs sample now say which day they describe.
+* **From the day after the Table 1 application deadline (2026-11-11 ET)**
+  paragraph 0 states only the dated fact: "THE APPLICATION DEADLINE IN TABLE
+  1 OF THE NOAA, 5:00 p.m. ET on November 10, 2026, HAS PASSED as of
+  {date} (Eastern). This tool states no award date and no award outcome for
+  the CY 2026 round." It never says the window "has closed" or that
+  applications are "no longer accepted": the Fund can extend a deadline, and
+  an extension leaves this sentence understated, not false. Paragraph 1
+  says the CY 2026 materials "were published at {Step 2: Apply} (confirmed
+  {LAST_VERIFIED})", never that they "remain" there.
+* **Paragraph 3's heading is scoped**: "AND IF YOU ARE A PRIOR ALLOCATEE
+  APPLYING IN CY 2026, TABLE 1 SETS DATES OF ITS OWN". It said "TABLE 1
+  BINDS YOU", to every prior Allocatee. The section III.A.6(a)
+  eligibility-condition reading is attributed: "as this tool reads it".
+* **Paragraph 4** counts rows strictly after today ("N of the 10 deadlines
+  in Table 1 are still ahead after today"); a row due today gets its own
+  group ("THE DEADLINE DATE IS TODAY, {date} (Eastern), AND THE TIME SHOWN
+  IS ITS CLOSE: …"); on 2027-01-14 the lead is "NO CY 2026 DEADLINE … FALLS
+  AFTER …" with row 10 due that day (1.7.3's design would have said
+  "EVERY … HAS PASSED"). From the deadline date on, the January rows still
+  ahead or due are explained in one attributed sentence that names their
+  dates; rows 3, 5 and 6 keep their tag and are not explained by it.
+
+### Fixed — no PDF on Python 3.9 since reportlab 5.1.0
+
+reportlab 5.1.0 (uploaded 2026-10-22) declares `Requires-Python >=3.9,<4`
+but raises `ImportError: reportlab requires 3.10+` on 3.9. Measured on
+2026-10-24 with the published 1.7.3 in a fresh Python 3.9.25 venv:
+`pip install "nmtc-application-builder[output]==1.7.3"` installs reportlab
+5.1.0; `import nmtcapp` succeeds; `Application.generate(out,
+formats=["pdf"])` raises nothing, writes no file and returns `{}`, and logs
+one WARNING: "PDF output skipped: reportlab is not installed. All four output
+formats are available through the 'output' extra — install it with:  pip
+install "nmtc-application-builder[output]"" — wrong about the cause, since
+reportlab is installed, and following it changes nothing. `generate()` with
+the default formats returns Markdown, Word and Excel only, with the same
+warning. Constructing `PDFApplicationBuilder` directly raises `ImportError:
+reportlab is required for PDF output. Install with: pip install reportlab`.
+Python 3.10+ is unaffected. An explicitly requested format whose renderer
+cannot import is still skipped with a warning, not raised; recorded as a
+follow-up.
+
+Every extra that lists reportlab (`pdf`, `output`, `docs`, `dev`) now carries
+`reportlab>=4.0.0,<5.1; python_version < '3.10'` beside the unchanged
+`reportlab>=4.0.0; python_version >= '3.10'`, so 3.9 resolves 5.0.1 and
+3.10+ still resolves the newest release. This is not the deferred
+renderer-bounds round: it bounds no Python on which reportlab's own support
+claim is true (pyproject.toml records why).
+`tests/test_reportlab_python39_cap.py` holds the cap on every reportlab
+requirement in `pyproject.toml`, found by content rather than by a list of
+extras, and in the built wheel's `Requires-Dist`.
+`streamlit_app/requirements.txt` lists no reportlab and is unchanged.
+
+### The Nov 10 evening seam (named and accepted)
+
+Comparisons are day-level. At any hour of 2026-11-10 ET, including
+17:00–23:59, paragraph 0 still reads "with applications due 5:00 p.m. ET on
+November 10, 2026", paragraph 1 "AVAILABLE NOW" (the materials), and
+paragraph 4 puts the application row in the due-today group with its close
+time. No sentence that evening is false; the note does not say the deadline
+has passed until the next Eastern date. An instant-aware default path for
+that window is the recorded follow-up (Q4).
+
+### Gates
+
+`_note_problems` (tests/test_noaa_table_1): direction 5 counts rows after
+today and refuses a count when none is; 7 types the phase markers and
+refuses closure claims; 8 refuses binding verbs and unattributed eligibility
+readings; 9 refuses an every-passed lead while a row is due and requires the
+due-today group; 10 refuses award timing in any spelling; 11 requires P0's
+date and refuses "remain at" (word-bounded). EN1: paragraph 3's heading is
+typed, and every eligibility reading must name "a CY 2026 applicant that is
+a prior Allocatee". `test_the_round_is_not_over` is redefined as
+`test_the_note_states_the_round_phase_it_is_in`; the cadence is pinned at
+30; `tests/test_closed_state_surfaces.py` renders the closed state through
+all four formats, `summary()`, every Streamlit page, notebook 03 and the
+Excel row cap. The registry corpus gains the note at three closed-state
+dates (G5-reg). The history gates skip on `os.path.exists(".git")`, not
+`isdir` (EN3): in a git worktree `.git` is a file.
+
+### Fixtures, re-keyed at `LAST_VERIFIED` = 2026-10-08
+
+Baselines regenerated with `python -B -m tests.regen_rendered_baseline`:
+
+> **41 insertions, 39 deletions** in `tests/rendered_baseline/`, measured
+> `eecf16b`..`dbe48f7`, in `excel.txt`, `markdown.txt`, `pdf.txt` and `word.txt`.
+> *(Measured to the round-close build commit that regenerated the
+> baselines, not to `HEAD`: the post-close commit regenerated them again at
+> `LAST_VERIFIED` = 2026-12-14 (see "Post-close" below), and this figure
+> describes the round-close regeneration only.)*
+
+* `tests/test_round_status_consistency.py`: 41 keys added, each classified
+  by hand, 13 dead keys removed; the stale typed counts in comments replaced by `--counts`.
+* `tests/invariant_allowlist.txt`: 6 rows re-pointed, 6 wrap fragments
+  added; the stale "as of September 17, 2026 this tool" quotation removed
+  from three justifications and "states NO negative" reworded to "no
+  UNDATED negative" (carried item N4), with a gate that holds both.
+* `tests/attribution_allowlist.txt` row 105 and the fund-attribution row for
+  `_round_provenance`'s docstring re-keyed.
+
+### Carried items
+
+* **Award timing.** At the 1.7.3 re-check the program page gave the CY 2026
+  announcement date as "Fall 2027" while the Step 2: Apply timeline said
+  "Summer 2027". Recorded here only: this package renders no award timing,
+  and direction 10 refuses it in any spelling, with or without a year. The
+  source comment that quoted one of the two phrasings no longer does.
+* **`RECHECK_ITEMS` item 6** is kept as a dated statement about this tool's
+  own looking ("as of {LAST_VERIFIED} this tool had not found a published
+  CY 2026 Review Process"); a later Review Process cannot falsify it.
+* **Stale comments** (carried N5): `UPCOMING_ROUND`, `LAST_VERIFIED`, the
+  cadence note, `next_hard_deadline`'s fail-closed docstring and
+  `streamlit_app/utils.py`'s sample-round comment reworded so none decays on
+  2026-11-11.
+* **Kept, recorded as open questions:** paragraph 2's "its next opportunity
+  is a future round" (Q7); the local-date "Generated on" stamps beside the
+  Eastern "As of" (Q8); the sample round label (Q1).
+
+### Post-close: `LAST_VERIFIED` = 2026-12-14
+
+The human check came first and is recorded below. Then one commit, made by
+hand: `scripts/lv_bump.py` and `scripts/lv_bump_check.py` were not used, and
+must not be until two closed-state defects in them, recorded for the next
+`LAST_VERIFIED` move, are fixed and audited. Two earlier
+builds of this commit were audited FIX FIRST; this commit is the rebuild
+with both audits' blocking findings applied. It:
+
+* moves `LAST_VERIFIED` in `renderers/_round_provenance.py` from 2026-10-08
+  to 2026-12-14, and replaces the comment above it, which described the
+  `lv_bump.py` procedure, with one that says how this value was set. No
+  other line of that module spells the value, in either form.
+* regenerates the four rendered baselines (`python -B -m
+  tests.regen_rendered_baseline`). Each was checked equal to a direct render
+  of the code at Eastern date 2026-12-14, in all four formats, and unequal
+  at 2026-12-13 and 2026-12-15.
+* re-keys the three registries against the closed-state text at 2026-12-14.
+  Entries that no longer render were deleted, not date-swapped; every new
+  entry was classified by hand. `tests/invariant_allowlist.txt`: 14 open-branch
+  rows deleted, 2 closed-branch rows added (the Markdown and Word lines that
+  carry the whole note), each justified against the NOAA and the Step 2: Apply
+  page. `tests/attribution_allowlist.txt`: 1 row deleted (the open "available
+  now … which the cdfi fund publishes at" clause; the closed wording names no
+  authority). `tests/test_round_status_consistency.py`: 9 keys deleted and 9
+  added, 3 written non-claim reasons deleted and 2 added.
+* sets `CITATION.cff`'s `date-released` to this heading's date, with a new
+  gate, `tests/test_citation_matches_changelog.py`, holding the two together.
+* makes the release workflow's sdist job copy `CHANGELOG.md` and
+  `CITATION.cff` out of the unpacked tarball, failing the step if either is
+  missing, so the gates that read them run against the tarball instead of
+  skipping there; `scripts/release_probe.sh` copies the same two files.
+  `MAX_SDIST_SKIPS` goes from 80 to 73, the skip count measured from a
+  real sdist with the job's own steps (81 without the copy).
+
+### Human check
+
+<!-- human-check:begin -->
+Human CDFI Fund check, 2026-12-14 (US Eastern), by Jay Patel.
+
+1. Application deadline: no extension or change to 5:00 p.m. ET on November 10, 2026 (Step 2: Apply page; CDFI Fund news).
+2. NOAA 2026-18883, section III.A.6(a): the QEI issuance and QLICI thresholds are an exception to prior award recipients' eligibility to apply, and a CDE "is not eligible to receive an NMTC Allocation pursuant to this NOAA" if an Affiliate of the Applicant is a prior Allocatee and has not met them. This matches the tool's reading: the January 7 and January 14, 2027 rows concern CY 2026 applicants that are prior Allocatees.
+3. Federal Register: no correction or amendment to 2026-18883 published on or after 2026-09-15. The only other NMTC documents are 2026-21455 (Oct 20) and 2026-22240 (Oct 30), both Paperwork Reduction Act notices.
+4. No CY 2026 Review Process, award announcement or CY 2027 NOAA has been published. The Step 2: Apply page gives awards as "Fall 2027".
+5. The Step 2: Apply page is live and offers the CY 2026 Application materials (FAQs and webinar updated October 21, 2026).
+<!-- human-check:end -->
+
+### Census and verification
+
+* Published test counts re-derived: 2,113 → 2,164 in `README.md`,
+  `CONTRIBUTING.md`, `streamlit_app/app.py` and this entry
+  (`pytest tests/ --collect-only -q`). The README badge moves with them.
+
 ## [1.7.3] — 2026-10-08
 
 **PATCH. THE `LAST_VERIFIED` CADENCE RE-CHECK, RECORDED.** No threshold,
@@ -44,7 +234,9 @@ date, allocation figure or URL moves.
   regenerated with `python -m tests.regen_rendered_baseline`, not hand-edited:
 
 > **37 insertions, 37 deletions** in `tests/rendered_baseline/`, measured
-> `cd61870`..`HEAD`, in `excel.txt`, `markdown.txt`, `pdf.txt` and `word.txt`.
+> `cd61870`..`c85b7ab`, in `excel.txt`, `markdown.txt`, `pdf.txt` and `word.txt`.
+> *(Pinned at 1.7.4 from `HEAD` to the commit that ended this release, the
+> 1.7.3 commit; the figure is unchanged.)*
 
 * `tests/invariant_allowlist.txt`: six masked-line fields re-pointed at the
   re-dated lines, categories kept; the seven justifications that state the

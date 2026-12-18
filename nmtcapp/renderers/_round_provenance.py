@@ -228,9 +228,24 @@ deadline. 1.6.2 answered with a gate requiring the horizon to land before
 expiry itself could not both be green on a deadline day, so the coupling is
 gone (1.6.4 fix round, R2): ``RECHECK_AFTER`` is now ``LAST_VERIFIED`` plus
 ``RECHECK_CADENCE_DAYS``, a cadence for human attention; whether a deadline
-has passed is content the note computes. ``next_hard_deadline`` survives for
-the one calendar event that does mean "rewrite the note": every filing
-deadline behind the Eastern date, on which the suite fails closed.
+has passed is content the note computes. ``next_hard_deadline`` survived for
+the one calendar event that did mean "rewrite the note": every filing
+deadline behind the Eastern date, on which the suite failed closed through
+1.7.3.
+
+THE ROUND CLOSE (1.7.4)
+
+That rewrite is this release. From the day after the Table 1 application
+deadline the note renders a CLOSED branch, selected by one named, day-level,
+Eastern predicate (``application_deadline_passed``): paragraph 0 states,
+dated, that the Table 1 deadline HAS PASSED and that this tool states no
+award date or outcome; paragraph 1 says where the CY 2026 materials WERE
+published; paragraph 4 counts only rows strictly after today, gives a row due
+today its own group, and attributes the prior-Allocatee reading of section
+III.A.6(a) to this tool ("as this tool reads it"). Nothing in either branch
+says the window "has closed" or that applications are "no longer accepted":
+the Fund can extend a deadline, and the rule above is that a missed event
+leaves the note understated, never false.
 """
 from __future__ import annotations
 
@@ -257,7 +272,10 @@ CITED_ROUND_TIMELINE = {
     "awarded": "2025-12-23",
 }
 
-#: The round a CDE reading this today is preparing for.
+#: The round the note's CY 2026 facts describe. (Through 1.7.3 this read "the
+#: round a CDE reading this today is preparing for", which decays on the day
+#: after the application deadline; the name is kept because renaming it would
+#: churn the registry selector that guards this exact text -- 1.7.4.)
 UPCOMING_ROUND = "CY 2026"
 
 #: ISO dates are the ARITHMETIC form and the US long form is the PROSE form,
@@ -507,6 +525,18 @@ NOAA_TABLE_1 = (
 )
 
 
+def eligibility_condition_rows() -> tuple:
+    """The Table 1 rows this tool reads section III.A.6(a) of the NOAA as
+    making ELIGIBILITY conditions on a CY 2026 applicant that is a prior
+    Allocatee (see ``AUDIENCE_PRIOR_ALLOCATEE`` above and CHANGELOG 1.6.4).
+    SELECTED BY DATA, not by position: a prior-Allocatee row dated AFTER the
+    application deadline. Rows 3, 5 and 6 (prior-Allocatee rows on or before
+    the application deadline) are submission deadlines, not this reading."""
+    return tuple(row for row in NOAA_TABLE_1
+                 if row.audience == AUDIENCE_PRIOR_ALLOCATEE
+                 and row.iso > APPLICATION_DEADLINE_ROW.iso)
+
+
 def deadline_text(row: NoaaDeadline) -> str:
     """``"11:59 p.m. ET on September 22, 2026"`` -- ONE spelling, derived.
 
@@ -587,11 +617,16 @@ def next_hard_deadline(today=None):
     and it is DERIVED rather than typed so the gate built on it learns the
     next round's date instead of memorising this one's.
 
-    Returns ``(iso, text, what)`` or ``None`` when every deadline has passed --
-    which is itself a finding, not a quiet pass: a note whose every deadline is
-    behind it describes a closed round and needs rewriting, so
-    ``tests/test_round_provenance.test_the_round_is_not_over`` and
-    ``tests/test_noaa_table_1`` both fail closed on ``None``.
+    Returns ``(iso, text, what)`` or ``None`` when every filing-window
+    deadline has passed. THROUGH 1.7.3 ``None`` WAS A FAIL-CLOSED TRIGGER:
+    the note had no closed-round rendering, so two gates went red on it. Since
+    1.7.4 the closed round HAS a rendering, selected by
+    ``application_deadline_passed``, and no product code reads this function.
+    It is kept because ``tests/test_round_provenance.test_the_branch_
+    predicate_is_the_filing_window_filter`` holds it equal to
+    ``application_deadline_passed`` on every day of the round, and
+    ``tests/test_noaa_table_1.test_hard_external_deadlines_is_the_filing_
+    window_of_table_1`` reads it: whoever widens the filter faces both.
 
     "TODAY" DEFAULTS TO THE EASTERN DATE, NOT THE RUNNER'S (1.6.2 R2)
 
@@ -629,25 +664,32 @@ def next_hard_deadline(today=None):
     return min(upcoming, key=lambda entry: entry[0])
 
 
-#: When the facts above were last verified, ISO-8601. The NOAA is verified
-#: against the Federal Register document named above -- on 2026-09-16 from its
-#: raw-text endpoint, every Table 1 row, which is how the 31 Aug date was
-#: found. The CY 2026 Allocation Application was verified on 2026-09-17 by
-#: RETRIEVING THE DOCUMENT ITSELF from ``UPCOMING_APPLICATION_PDF_URL`` and
-#: reading its title page and OMB control number, and by reading the
-#: announcement at ``UPCOMING_APPLICATION_ANNOUNCEMENT_URL`` and the
-#: "Step 2: Apply" page that links the Application, the Application FAQs,
-#: the Application Roadmap Presentation and the AMIS Navigation Guide. Those
-#: are different kinds of evidence and the note says which is which rather
-#: than collapsing them into "verified against cdfifund.gov".
+#: When a human last re-checked the facts above, ISO-8601 (Eastern). Since
+#: 1.7.3 this is set by a CADENCE RE-CHECK, and a cadence re-check READS
+#: PAGES; it does not re-retrieve documents. What it reads is recorded in the
+#: CHANGELOG entry that moves this value (1.7.3's is the model): the Step 2:
+#: Apply page and the dates of the materials it links, the CDFI Fund news
+#: feed for anything newer than ``UPCOMING_APPLICATION_ANNOUNCEMENT_URL``, a
+#: Federal Register search for corrections to the NOAA, and the Step 3: Award
+#: Announcement page (RECHECK_ITEMS item 6). The retrieval evidence is older and
+#: lives in its own constants: the NOAA's Table 1 was read row by row from the
+#: Federal Register's raw-text endpoint on 2026-09-16 (the excerpt beside
+#: ``tests/test_noaa_table_1``), and the CY 2026 Application PDF was retrieved
+#: and read on ``UPCOMING_APPLICATION_RETRIEVED_DATE``. The note says which kind
+#: of evidence each date is rather than collapsing them.
 #:
-#: THE FACT THIS RELEASE CORRECTS CHANGED ONE DAY AFTER THE PREVIOUS VALUE
-#: HERE. 1.6.4 set this to 2026-09-16; the Application published on
-#: 2026-09-17; and with ``RECHECK_CADENCE_DAYS = 30`` nothing in the package
-#: could have complained before 2026-10-16 -- ten days after the Application
-#: Registration deadline the note exists to protect. See the cadence note
+#: HISTORY, NOT CURRENT STATE (1.6.5): 1.6.4 set this to 2026-09-16, the
+#: Application published on 2026-09-17, and with a 30-day cadence nothing in
+#: the package could have complained before 2026-10-16. See the cadence note
 #: below and the 1.6.5 CHANGELOG entry for what was and was not done about it.
-LAST_VERIFIED = "2026-10-08"
+#:
+#: SET BY HAND IN AN AUDITED COMMIT (1.7.4 post-close): moved after a human
+#: CDFI Fund check on the date it holds, in the commit that regenerated and
+#: re-keyed the closed-state fixtures, certified by a hostile audit; nothing
+#: edits it after the audit. scripts/lv_bump.py and lv_bump_check.py were NOT
+#: used and must not be until their Q5 defects are fixed and audited. No other
+#: line of this module may spell this value, in either form.
+LAST_VERIFIED = "2026-12-14"
 
 #: How long a verification stays good for, in days. A CADENCE, NOT A
 #: DEADLINE (1.6.4 fix round, R2): the question the expiry asks is "has a
@@ -685,12 +727,15 @@ LAST_VERIFIED = "2026-10-08"
 #: looked in a while"; it cannot catch "the world moved yesterday", and no
 #: value of this constant would have. What DOES catch that is the event
 #: table the note already carries: every Table 1 date is a scheduled moment
-#: at which a human is already looking at this module, and the next one is
-#: 2026-10-06. So the number is unchanged, its basis is stated plainly as a
+#: at which a human is already looking at this module. So the number is
+#: unchanged, its basis is stated plainly as a
 #: judgement, and the defence against the next 2-day gap is the rule two
 #: constants up -- ship only monotone claims, so that a missed re-check
 #: leaves the note UNDERSTATED rather than FALSE. ``tests/test_round_provenance``
-#: bounds it at 180.
+#: bounds it at 180, and since 1.7.4 pins it at the ruled 30
+#: (``test_the_cadence_is_the_ruled_value``): AFTER THE CLOSE the same 30 was
+#: re-ruled, because the only claims a change at the Fund could still falsify
+#: are Table 1 rows 9-10, and a red expiry reaches CI, never a user.
 RECHECK_CADENCE_DAYS = 30
 
 #: The date this claim goes stale and the suite goes red. DERIVED: bump
@@ -732,7 +777,7 @@ APPLICATION_URL = (
 )
 
 #: What a CDE must re-verify against the CY 2026 Application Materials, which
-#: are available at ``UPCOMING_APPLICATION_PAGE_URL``. Written as a re-check
+#: were published at ``UPCOMING_APPLICATION_PAGE_URL``. Written as a re-check
 #: list on purpose -- see this module's header on the second direction of
 #: error. Reading the CY 2026 Application to confirm it exists is what 1.6.5
 #: did; R1 (2026-09-18) read it for Question 25's area-type lists and page
@@ -747,9 +792,10 @@ APPLICATION_URL = (
 #: ``CITED_ROUND_TIMELINE["awarded"]`` (CY 2024-2025, 23 Dec 2025); the R1
 #: build prompt reports the same same-day pattern for CY 2022 (22 Sep 2023)
 #: and CY 2023 (19 Sep 2024) from the CDFI Fund's Step 3 | Award Announcement
-#: page, and reports the Fund's stated CY 2026 award timing as "Summer 2027"
-#: -- neither re-verified by this tool, and that phrase is in NEITHER the
-#: NOAA's Federal Register text NOR news/741 (both searched 2026-09-18). What
+#: page, and reports a stated CY 2026 award timing -- not re-verified by this
+#: tool, not in the NOAA's Federal Register text nor news/741 (both searched
+#: 2026-09-18), and contradicted between two Fund pages at the 1.7.3 re-check
+#: (the CHANGELOG records both phrasings; this package renders neither). What
 #: IS verified: the NOAA's Table 1 runs to 14 Jan 2027 and schedules no award
 #: announcement, and applications are due 10 Nov 2026. So for the whole
 #: filing window the old wording told a CDE to re-check thresholds against a
@@ -790,6 +836,44 @@ def _is_ahead(row: NoaaDeadline, today) -> bool:
     """Day-level, the same rule as ``next_hard_deadline``: the deadline day
     itself is still ahead; the day after, it has passed."""
     return _date(row.iso) >= today
+
+
+def application_deadline_passed(today) -> bool:
+    """THE ONE BRANCH PREDICATE OF THE NOTE (1.7.4, the round close).
+
+    Day-level and Eastern, like every other comparison here: True when
+    ``today`` -- an Eastern date -- is AFTER the date of the Table 1
+    application-deadline row. On 10 Nov 2026 itself it is False at every hour;
+    that evening's 17:00-23:59 ET seam is named in the 1.7.4 CHANGELOG entry
+    and accepted for this release.
+
+    WHAT IT LICENSES THE NOTE TO SAY, AND WHAT IT DOES NOT. It selects a dated
+    fact about the CARRIED instrument -- "the application deadline in Table 1
+    of the NOAA ... HAS PASSED as of <date>" -- which stays true if the CDFI
+    Fund later extends the deadline (the note is then understated, not
+    false). It never licenses "the window has closed", "applications are no
+    longer accepted" or any other claim about what the Fund accepts;
+    ``tests/test_noaa_table_1`` refuses those phrasings on every date.
+
+    Named rather than read off ``next_hard_deadline() is None``, which is
+    equivalent today only because ``HARD_EXTERNAL_DEADLINES`` is filtered at
+    the application deadline. ``tests/test_round_provenance.
+    test_the_branch_predicate_is_the_filing_window_filter`` holds the two
+    equal on every day from 2026-09-01 to 2027-02-28, so a widened filter
+    reddens a gate instead of silently moving the branch.
+
+    Example::
+
+        application_deadline_passed(_date("2026-11-11"))   # True
+    """
+    return today > _date(APPLICATION_DEADLINE)
+
+
+def _is_due_today(row: NoaaDeadline, today) -> bool:
+    """The row's date IS the Eastern date. Such a row is neither counted as
+    still ahead after today nor listed as passed: paragraph 4 puts it in its
+    own group, which states that the time shown is its close (1.7.4)."""
+    return _date(row.iso) == today
 
 
 def _row_item(row: NoaaDeadline) -> str:
@@ -905,7 +989,13 @@ def _certification_paragraph(today) -> str:
 
 
 def _prior_allocatee_paragraph(today) -> str:
-    """Paragraph 3: the rows that bind a prior Allocatee, each with ITS date.
+    """Paragraph 3: the rows Table 1 sets for a prior Allocatee applying in
+    CY 2026, each with ITS date.
+
+    1.7.4: the heading read "TABLE 1 BINDS YOU" -- unhedged, and addressed to
+    every prior Allocatee. It is scoped to one APPLYING IN CY 2026, and the
+    eligibility-condition reading of section III.A.6(a) is attributed to this
+    tool, because no file in this repository carries that section's text.
 
     THE 1.6.3 VERSION GAVE TWO ACTIONS ONE DATE. Certifying a Subsidiary CDE
     and adding it to an Allocation Agreement are two Table 1 rows with two
@@ -928,15 +1018,18 @@ def _prior_allocatee_paragraph(today) -> str:
     else:
         status = f"As of {when} both of those dates have passed."
     return (
-        "AND IF YOU ARE A PRIOR ALLOCATEE, TABLE 1 BINDS YOU ON DATES OF ITS "
-        "OWN: any prior Allocatee that requires action by the CDFI Fund in "
-        "order to meet the Qualified Equity Investment (QEI) issuance "
+        f"AND IF YOU ARE A PRIOR ALLOCATEE APPLYING IN {UPCOMING_ROUND}, "
+        "TABLE 1 SETS DATES OF ITS OWN: any prior Allocatee that requires "
+        "action by the CDFI Fund in order to meet the Qualified Equity "
+        "Investment (QEI) issuance "
         f"thresholds published in the {UPCOMING_ROUND} NOAA must submit a CDE "
         "Certification Application for its Subsidiary CDE(s) through AMIS by "
         f"{deadline_text(cert)}, and any Allocation Agreement amendment "
         f"request to add Subsidiary CDEs by {deadline_text(add)}. {status} "
-        "The thresholds are eligibility conditions with their own deadlines, "
-        "both after the application deadline: the Table 2 share of "
+        "The thresholds are conditions which section III.A.6(a) of the NOAA, "
+        f"as this tool reads it, makes eligibility conditions on a "
+        f"{UPCOMING_ROUND} applicant that is a prior Allocatee, with their own "
+        "deadlines, both after the application deadline: the Table 2 share of "
         "prior-round QEIs must be finalized, and the required share of them "
         f"used to make QLICIs, by {deadline_text(issue)}, and those QEIs "
         f"reported and QLICIs certified in AMIS by {deadline_text(report)}. "
@@ -956,11 +1049,27 @@ def _deadlines_paragraph(today) -> str:
     the set is derived from the table against the Eastern date and rendered
     whole, in the instrument's order; a row that has passed moves to the
     second list rather than disappearing. When nothing is ahead the paragraph
-    says so, and ``tests/test_noaa_table_1`` fails closed on that state --
-    a note whose every date is behind it describes a closed round.
+    says so.
+
+    FOUR SHAPES SINCE 1.7.4, chosen by two date-level facts -- is any row
+    strictly after today, and is any row due today:
+
+      * rows after today: "N of the 10 ... still ahead after today", then the
+        due-today group if a row falls today;
+      * none after, one due today: "NO CY 2026 DEADLINE ... FALLS AFTER ...",
+        then the due-today group (2027-01-14 -- the day 1.7.3's design would
+        have called "EVERY ... HAS PASSED" while row 10 was still open);
+      * none after, none due: "EVERY ... HAS PASSED" (from 2027-01-15).
+
+    A row due today is never counted and never listed as passed. From the
+    application-deadline date on, the dated passed-head leads, and the
+    rows ``eligibility_condition_rows`` selects that are still ahead or due
+    are explained in ONE sentence that names their dates and attributes the
+    reading to this tool.
     """
     when = _us_date(today.isoformat())
-    ahead = [row for row in NOAA_TABLE_1 if _is_ahead(row, today)]
+    due = [row for row in NOAA_TABLE_1 if _is_due_today(row, today)]
+    after = [row for row in NOAA_TABLE_1 if _date(row.iso) > today]
     passed = [row for row in NOAA_TABLE_1 if not _is_ahead(row, today)]
     total = len(NOAA_TABLE_1)
     provenance = (
@@ -971,28 +1080,97 @@ def _deadlines_paragraph(today) -> str:
         f"published {_us_date(NOAA_PUBLICATION_DATE)}; "
         f"{_application_publication_clauses()[2]}."
     )
-    if ahead:
-        verb = "is" if len(ahead) == 1 else "are"
-        lead = (
-            f"THE {UPCOMING_ROUND} DEADLINES STILL AHEAD, COMPUTED FROM TABLE "
-            "1 OF THE NOAA AGAINST THE EASTERN DATE THIS DOCUMENT WAS "
-            f"GENERATED, {when}: {len(ahead)} of the {total} deadlines in "
-            f"Table 1 {verb} still ahead — "
-            + "; ".join(_row_item(row) for row in ahead) + "."
+    gone = ("Already passed: "
+            + ("; ".join(_row_item(row) for row in passed) if passed else "none")
+            + ".")
+    due_text = ""
+    if due:
+        due_text = (
+            f" THE DEADLINE DATE IS TODAY, {when} (Eastern), AND THE TIME SHOWN "
+            "IS ITS CLOSE: " + "; ".join(_row_item(row) for row in due) + "."
         )
-        if passed:
-            gone = (
-                "Already passed: "
-                + "; ".join(_row_item(row) for row in passed) + "."
-            )
-        else:
-            gone = "Already passed: none."
-        return f"{lead} {gone} {provenance}"
+    audience = ""
+    scoped = [row for row in eligibility_condition_rows() if row in after + due]
+    if today >= _date(APPLICATION_DEADLINE) and scoped:
+        named = " and ".join(_us_date(row.iso) for row in scoped)
+        noun = "row" if len(scoped) == 1 else "rows"
+        audience = (
+            f" The {noun} dated {named} {'is' if len(scoped) == 1 else 'are'} "
+            "tagged for prior Allocatees because section III.A.6(a) of the "
+            "NOAA, as this tool reads it, makes "
+            f"{'it an eligibility condition' if len(scoped) == 1 else 'them eligibility conditions'} "
+            f"on a {UPCOMING_ROUND} applicant that is a prior Allocatee."
+        )
+    head = (f"THE {UPCOMING_ROUND} APPLICATION DEADLINE IN TABLE 1 OF THE NOAA "
+            f"HAS PASSED AS OF {when} (Eastern). "
+            if application_deadline_passed(today) else "")
+    if after:
+        verb = "is" if len(after) == 1 else "are"
+        lead = (
+            f"{head}THE {UPCOMING_ROUND} DEADLINES STILL AHEAD, COMPUTED FROM TABLE "
+            "1 OF THE NOAA AGAINST THE EASTERN DATE THIS DOCUMENT WAS "
+            f"GENERATED, {when}: {len(after)} of the {total} deadlines in "
+            f"Table 1 {verb} still ahead after today — "
+            + "; ".join(_row_item(row) for row in after) + "."
+        )
+        return f"{lead}{due_text}{audience} {gone} {provenance}"
+    if due:
+        lead = (
+            f"{head}NO {UPCOMING_ROUND} DEADLINE IN TABLE 1 OF THE NOAA FALLS "
+            f"AFTER THE EASTERN DATE THIS DOCUMENT WAS GENERATED, {when}."
+        )
+        return f"{lead}{due_text}{audience} {gone} {provenance}"
     return (
         f"EVERY {UPCOMING_ROUND} DEADLINE IN TABLE 1 OF THE NOAA HAS PASSED "
         f"AS OF THE EASTERN DATE THIS DOCUMENT WAS GENERATED, {when}. Already "
         "passed: " + "; ".join(_row_item(row) for row in passed) + ". "
         f"{provenance}"
+    )
+
+
+def _round_state_sentence(today) -> str:
+    """Paragraph 0's round-state sentences, in two branches (1.7.4).
+
+    OPEN (through the application-deadline date): unchanged from 1.7.3 --
+    the round has opened, the NOAA is published, applications are due at the
+    Table 1 time.
+
+    CLOSED (from the day after): the same monotone opening, then ONE new
+    claim, dated and sourced: the Table 1 application deadline HAS PASSED as
+    of the Eastern date. Then a dated statement about this tool's own scope:
+    it states no award date and no award outcome. Nothing here says the
+    window "has closed" or that applications are "no longer accepted"; an
+    extension notice would leave this sentence understated, not false.
+    """
+    opened = (
+        f"THE {UPCOMING_ROUND} ROUND HAS OPENED: the {UPCOMING_ROUND} NOAA "
+        f"IS PUBLISHED — Federal Register document {NOAA_FR_DOCUMENT_NUMBER}, "
+        f"publication date {_us_date(NOAA_PUBLICATION_DATE)} — and it makes "
+        f"{NOAA_ALLOCATION_AUTHORITY} available"
+    )
+    if not application_deadline_passed(today):
+        return f"{opened}, with applications due {APPLICATION_DEADLINE_TEXT}."
+    return (
+        f"{opened}. THE APPLICATION DEADLINE IN TABLE 1 OF THE NOAA, "
+        f"{APPLICATION_DEADLINE_TEXT}, HAS PASSED as of "
+        f"{_us_date(today.isoformat())} (Eastern). This tool states no award "
+        f"date and no award outcome for the {UPCOMING_ROUND} round."
+    )
+
+
+def _recheck_framing(today, open_framing: str) -> str:
+    """Paragraph 1's framing (1.7.4). Open: unchanged. Closed: where the
+    CY 2026 materials WERE published, with the date this tool confirmed it
+    -- a monotone claim. Never that they "remain" anywhere: the Step 2:
+    Apply page is round-generic and will carry the next round's materials."""
+    if not application_deadline_passed(today):
+        return open_framing
+    return (
+        f"and the {UPCOMING_ROUND} Application Materials were published at "
+        f"{UPCOMING_APPLICATION_PAGE_URL} (confirmed "
+        f"{_us_date(LAST_VERIFIED)}): every round-specific figure in this "
+        "document must be re-verified against the Application Materials of "
+        "the round you file into"
     )
 
 
@@ -1010,6 +1188,10 @@ def round_provenance_paragraphs(today=None) -> tuple:
     is their join. There is still ONE source of truth, and
     ``tests/test_round_provenance.py`` asserts the join is exactly the note, so
     the two views cannot diverge even in principle.
+
+    PARAGRAPHS 0 AND 1 TAKE THE SAME ``today`` SINCE 1.7.4: paragraph 0 is
+    dated "As of <today> (Eastern)" and both select their round-state branch
+    on ``application_deadline_passed(today)``.
 
     PARAGRAPHS 2, 3 AND 4 ARE COMPUTED AGAINST ``today`` (1.6.4), which
     defaults to the Eastern date -- the same clock ``next_hard_deadline``
@@ -1033,23 +1215,21 @@ def round_provenance_paragraphs(today=None) -> tuple:
     # cited round IS -- a real federal instrument, closed and awarded -- is
     # stated; where it stands in a sequence is not.
     return (
-        f"WHICH ROUND THIS IS BASED ON. This tool encodes the "
+        f"WHICH ROUND THIS IS BASED ON. As of {_us_date(today.isoformat())} "
+        f"(Eastern), this tool encodes the "
         f"{CITED_ROUND} NMTC Allocation Application, which is "
         f"{CITED_ROUND_STATUS} (it opened "
         f"{_short_date(CITED_ROUND_TIMELINE['opened'])}, closed "
         f"{_short_date(CITED_ROUND_TIMELINE['closed'])}, and was awarded "
         f"{_short_date(CITED_ROUND_TIMELINE['awarded'])} with "
-        f"$10 billion in allocation authority). THE {UPCOMING_ROUND} ROUND "
-        f"HAS OPENED: the {UPCOMING_ROUND} NOAA "
-        f"IS PUBLISHED — Federal Register document {NOAA_FR_DOCUMENT_NUMBER}, "
-        f"publication date {_us_date(NOAA_PUBLICATION_DATE)} — and it makes "
-        f"{NOAA_ALLOCATION_AUTHORITY} available, with "
-        f"applications due {APPLICATION_DEADLINE_TEXT}. {application_status}",
+        f"$10 billion in allocation authority). {_round_state_sentence(today)} "
+        f"{application_status}",
 
         f"USE THIS, AND THEN RE-CHECK IT. The {CITED_ROUND} Application is a "
         "real federal instrument and nothing here is unreliable. But it is a "
         f"PROXY for the {UPCOMING_ROUND} instrument, not that instrument, "
-        f"{recheck_framing} — specifically: {'; '.join(RECHECK_ITEMS)}.",
+        f"{_recheck_framing(today, recheck_framing)} — specifically: "
+        f"{'; '.join(RECHECK_ITEMS)}.",
 
         _certification_paragraph(today),
         _prior_allocatee_paragraph(today),

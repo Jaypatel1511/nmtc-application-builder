@@ -114,10 +114,12 @@ cadence: ``RECHECK_AFTER`` is now ``LAST_VERIFIED + RECHECK_CADENCE_DAYS``
 (``test_the_horizon_is_the_verification_plus_the_cadence``), and it does not
 read the deadline table. "Has a deadline passed?" is content: paragraphs 2-4
 of the note compute it on every generation and ``tests/test_noaa_table_1``
-binds the words to the table, live. What survives from the third gate is its
-``None`` half, ``test_the_round_is_not_over``: when every filing deadline is
-behind the Eastern date the note describes a closed round, and that is the
-one calendar event that means "rewrite", not "re-verify".
+binds the words to the table, live. What survived from the third gate was its
+``None`` half, ``test_the_round_is_not_over``: when every filing deadline was
+behind the Eastern date the note described a closed round, the one calendar
+event that meant "rewrite", not "re-verify". 1.7.4 IS THAT REWRITE: the note
+has a closed-round rendering, and the gate became
+``test_the_note_states_the_round_phase_it_is_in``.
 
 AND THE CONJUNCTION
 
@@ -481,19 +483,28 @@ def test_the_round_claim_has_not_expired():
         f"the {rp.UPCOMING_ROUND} round claim expired on {rp.RECHECK_AFTER} "
         f"(today is {today.isoformat()}). Nobody has verified it since "
         f"{rp.LAST_VERIFIED}.\n\n"
-        "THIS IS NOT A FAILING BUILD, IT IS A SCHEDULED RE-CHECK. Do it now:\n\n"
+        "THIS IS NOT A FAILING BUILD, IT IS A SCHEDULED RE-CHECK. Do it now. "
+        "After the Table 1 application deadline (1.7.4) the questions are: "
+        f"has NOAA {rp.NOAA_FR_DOCUMENT_NUMBER} been corrected or amended, in "
+        "particular Table 1 rows 9-10? Has the Fund announced anything about "
+        f"the {rp.UPCOMING_ROUND} round since "
+        f"{rp.UPCOMING_APPLICATION_ANNOUNCEMENT_URL} -- an extension, awards, "
+        "a Review Process? Has any later round been announced? Page by "
+        "page:\n\n"
         f"  1. {rp.UPCOMING_APPLICATION_PAGE_URL}\n"
-        "     -- the CY 2026 Application Materials published on "
-        f"{rp.UPCOMING_APPLICATION_PUBLICATION_DATE}. Has the Fund posted "
-        "anything NEWER there -- an amended Application, revised FAQs, a "
-        "correction notice? That is the question now.\n"
+        "     -- the Step 2: Apply page, whose CY 2026 Application Materials "
+        f"published on {rp.UPCOMING_APPLICATION_PUBLICATION_DATE}. Has the "
+        "Fund posted anything NEWER there -- an amended Application, revised "
+        "FAQs, an extension or AMIS-outage notice?\n"
         f"  2. {rp.PROGRAM_PAGE_URL}\n"
         "     -- the program page and its news items: is there a release "
-        f"newer than {rp.UPCOMING_APPLICATION_ANNOUNCEMENT_URL}?\n"
+        f"newer than {rp.UPCOMING_APPLICATION_ANNOUNCEMENT_URL} (awards, a "
+        "Review Process, a later round)? Record it; do not encode it.\n"
         f"  3. {rp.NOAA_URL}\n"
         "     -- the NOAA itself: has a correction or amendment moved any "
-        "Table 1 date?\n\n"
-        "Then bump LAST_VERIFIED to the day you looked (RECHECK_AFTER follows "
+        "Table 1 date, rows 9-10 especially?\n\n"
+        "Then bump LAST_VERIFIED to the day you looked with lv_bump.py and "
+        "check the bump with lv_bump_check.py (scripts/; RECHECK_AFTER follows "
         f"it by RECHECK_CADENCE_DAYS = {rp.RECHECK_CADENCE_DAYS}). If "
         "anything moved, the note is content, not a date: fix the constant "
         "it came from and regenerate the baselines in the same commit. The "
@@ -573,28 +584,57 @@ def test_the_horizon_is_the_verification_plus_the_cadence():
     assert 0 < rp.RECHECK_CADENCE_DAYS <= 180, rp.RECHECK_CADENCE_DAYS
 
 
-def test_the_round_is_not_over():
-    """FAILS CLOSED ON None. When every filing deadline the note carries has
-    passed, the note describes a closed round. That is a finding, not a quiet
-    green -- and it is the ONE calendar event that genuinely means the note
-    must be rewritten rather than re-verified.
+def _phase_problems(today):
+    """Paragraph 0 on ``today`` against the phase, both computed HERE."""
+    p0 = rp.round_provenance_paragraphs(today=today)[0]
+    # TYPED, NOT IMPORTED: computing "closed" with rp.application_deadline_
+    # passed made this gate agree with an inverted predicate (methodology v2,
+    # mutation MC2: "1 passed" against the first draft).
+    closed = today > _dt.date(2026, 11, 10)
+    dated = (f"THE APPLICATION DEADLINE IN TABLE 1 OF THE NOAA, "
+             f"5:00 p.m. ET on November 10, 2026, HAS PASSED as of "
+             f"{rp._us_date(today.isoformat())} (Eastern)")
+    open_ = "with applications due 5:00 p.m. ET on November 10, 2026"
+    out = []
+    if closed and (dated not in p0 or open_ in p0):
+        out.append(f"{today}: closed date, paragraph 0 does not state the dated passed clause alone")
+    if not closed and (open_ not in p0 or "HAS PASSED as of" in p0):
+        out.append(f"{today}: open date, paragraph 0 does not state the open clause alone")
+    return out
 
-    This is the first half of what was ``test_the_horizon_lands_before_the_
-    deadline_it_watches``, kept exactly as built (1.6.4 fix round, R2). The
-    second half -- the horizon must precede ``next_hard_deadline()`` -- is
-    deleted; see ``test_the_horizon_is_the_verification_plus_the_cadence``.
-    ``next_hard_deadline()`` reads the Eastern date.
+
+def test_the_note_states_the_round_phase_it_is_in():
+    """REDEFINED, NOT DELETED (1.7.4): this was ``test_the_round_is_not_over``.
+
+    Through 1.7.3 it failed closed on ``next_hard_deadline() is None``,
+    because a note whose every filing deadline was behind it had no rendering
+    and had to be rewritten. That name stated a fact that goes false on
+    2026-11-11 (the 1.6.2 lesson about test names). The closed round now has
+    a defined rendering, so the gate asks whether paragraph 0 states the phase
+    the Eastern date is in: today, and at the two frozen dates either side of
+    the application deadline, so the branch that is dormant today is proven
+    on every run.
     """
-    upcoming = rp.next_hard_deadline()
-    assert upcoming is not None, (
-        "every hard deadline in _round_provenance.HARD_EXTERNAL_DEADLINES is "
-        f"in the past (today is {_eastern_date().isoformat()} Eastern). This "
-        f"note now describes a CLOSED {rp.UPCOMING_ROUND} round: the "
-        "application deadline has gone by and the package is still citing the "
-        "round as upcoming.\n\n"
-        "This is not a date to bump. Re-check the Fund, then rewrite the note "
-        "for whatever round is now next."
-    )
+    problems = []
+    for day in (_eastern_date(), _dt.date(2026, 11, 10), _dt.date(2026, 11, 11)):
+        problems += _phase_problems(day)
+    assert not problems, problems
+
+
+def test_the_branch_predicate_is_the_filing_window_filter():
+    """G4 (1.7.4): ``application_deadline_passed(d)`` and
+    ``next_hard_deadline(d) is None`` agree on every day from 2026-09-01 to
+    2027-02-28. They are equal only because ``HARD_EXTERNAL_DEADLINES`` is
+    filtered at the application deadline; this partly duplicates
+    ``tests/test_noaa_table_1.test_hard_external_deadlines_is_the_filing_
+    window_of_table_1`` ON PURPOSE, so whoever widens that filter faces both."""
+    day = _dt.date(2026, 9, 1)
+    bad = []
+    while day <= _dt.date(2027, 2, 28):
+        if rp.application_deadline_passed(day) != (rp.next_hard_deadline(day) is None):
+            bad.append(day)
+        day += _dt.timedelta(days=1)
+    assert not bad, bad
 
 
 def test_every_hard_deadline_the_constants_carry_reaches_the_note():
@@ -1010,9 +1050,10 @@ def test_the_deadline_lookup_is_eastern_time_too():
     2026-11-11 04:59 UTC it is 23:59 EST on the 10th: the ET deadline has
     passed, but for the preceding five hours of that UTC day a CDE could still
     file and a caller east of ET was already being told the round was closed.
-    ``test_the_round_is_not_over`` fails closed on ``None``, so it would have
-    reported a CLOSED CY 2026 round up to a day early, on the one day anybody
-    is looking.
+    ``test_the_round_is_not_over`` (through 1.7.3) failed closed on ``None``,
+    so it would have reported a CLOSED CY 2026 round up to a day early, on
+    the one day anybody is looking. Since 1.7.4 the same day-level Eastern
+    rule selects the note's closed branch, ``application_deadline_passed``.
 
     Two properties, neither of which depends on what day it is when this runs:
     the boundary is placed in ET, and the answer does not move with ``TZ``.
@@ -1480,3 +1521,12 @@ def test_live_cdfi_fund_check():
         "the Application, and update the constants and this pattern; do NOT "
         "flip UPCOMING_APPLICATION_PUBLISHED."
     )
+
+
+def test_the_cadence_is_the_ruled_value():
+    """1.7.4 (methodology v1 audit N3): the cadence is a ruled judgement, 30
+    days, re-ruled for the post-close phase. ``= 45`` -- the alternative the
+    methodology rejected -- passed every other gate (measured), so the ruling
+    needs its own pin. A change is a methodology decision and lands here with
+    its reason, not as a silent edit of the constant."""
+    assert rp.RECHECK_CADENCE_DAYS == 30, rp.RECHECK_CADENCE_DAYS

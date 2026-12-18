@@ -316,9 +316,10 @@ MARKER_EXPR = "not wheel"
 #: skipped) rather than reasoned about. The two new skips are both in
 #: tests/test_test_count_claims.py, which R10 gave a FOURTH claim site --
 #: CHANGELOG.md, plus the scope proof beside it. MANIFEST.in ships
-#: CHANGELOG.md and the job does not copy it out of the tarball, exactly as
-#: for CONTRIBUTING.md, so both take the checkout-marker skip that site
-#: already carries. Re-measured on this tree from a real sdist build
+#: CHANGELOG.md and the job did not then copy it out of the tarball, exactly
+#: as for CONTRIBUTING.md, so both took the checkout-marker skip that site
+#: already carries (the job copies CHANGELOG.md since the 1.7.4 post-close
+#: build; see the last paragraph). Re-measured on this tree from a real sdist build
 #: (python -m build --sdist), installed --no-deps into a venv so `import
 #: nmtcapp` resolves under site-packages, run with the job's exact invocation
 #: from a directory holding only tests/, streamlit_app/, README.md and
@@ -375,7 +376,47 @@ MARKER_EXPR = "not wheel"
 #: collected, 79 skipped, 2,008 executed, half 1,004, FLOOR 1000, band
 #: [1000, 1043]. Re-measured after fix round 3 (24 more): 2,111 collected,
 #: 79 skipped, 2,032 executed, half 1,016, FLOOR 1010, band [1010, 1055].
-MAX_SDIST_SKIPS = 79
+#:
+#: 79 -> 80 AT 1.7.4, RAISED BY THE MEASUREMENT AND THE NEW SKIP NAMED. A real
+#: sdist of the 1.7.4 build (`python -m build --sdist` off a clean export,
+#: installed with [dev] into a fresh 3.12 venv, ONLY tests/, streamlit_app/,
+#: README.md and pyproject.toml copied out, `--import-mode=importlib`):
+#: 2,160 collected under -m "not wheel", 80 skipped, 2,080 executed. The one
+#: new skip is tests/test_closed_state_surfaces.test_notebook_03_prints_the_
+#: closed_state -- MANIFEST.in prunes examples/, the same environment class
+#: as test_examples_execute's four. 80 is EXACTLY 2 * max_ceiling_share.
+#: This paragraph went on to say "ZERO headroom: the next sdist-only skip
+#: reddens the ceiling gate". That was false, and the next skip showed it:
+#: the ceiling gate bounds this CONSTANT, not the tarball's skip count, so a
+#: new skip leaves it green and only raising the constant reddens it.
+#:
+#: 80 -> 73 AT THE 1.7.4 POST-CLOSE BUILD, LOWERED BY THE MEASUREMENT. The
+#: post-close build adds tests/test_citation_matches_changelog.py, which
+#: reads CHANGELOG.md and CITATION.cff. With the job copying neither out of
+#: the tarball it skipped there, and the job measured 81 against this 80 --
+#: a ceiling below its own measurement, while every gate stayed green (the
+#: post-close build audit, B2). Raising the constant to 81 needs a wider
+#: max_ceiling_share, which is the 40 -> 20 -> 24 -> 28 -> 40 history that
+#: bound exists to stop. So the job now copies CHANGELOG.md and CITATION.cff
+#: out of the tarball, beside README.md and pyproject.toml, and FAILS the
+#: step if either is missing. Eight gates stop skipping and run against the
+#: tarball's own files: the citation gate, three in test_small_claims, two in
+#: test_test_count_claims and two in test_version_labels. Re-measured from a
+#: real sdist of the post-close tree (`python -m build --sdist` off a clean
+#: export, both files listed in the tarball), the job's two steps run as
+#: written in release.yml on 3.12, `import nmtcapp` resolving under
+#: site-packages:
+#:
+#:     collected under -m "not wheel" 2,163   (2,164 collected, 1 deselected)
+#:     skipped in the sdist             -73
+#:     EXECUTED                       2,090
+#:     half                           1,045
+#:     rounded down                   1,040   (FLOOR unchanged)
+#:
+#: 73 is 7 below 2 * max_ceiling_share. That headroom is in the constant's
+#: bound only: a new sdist-only skip leaves every gate green, as the citation
+#: gate's did, and the only thing that catches it is re-measuring the job.
+MAX_SDIST_SKIPS = 73
 
 _FLOOR_RE = re.compile(r"^\s*FLOOR=(\d+)\s*$", re.MULTILINE)
 _COLLECTED_RE = re.compile(r"(\d+)(?:/\d+)? tests? collected")
@@ -525,10 +566,13 @@ def test_max_sdist_skips_is_bounded_from_ABOVE_as_well(collected_count):
     # gate above uses -- that is the rule release.yml states -- and is not
     # charged to the ceiling.
     #
-    # HEADROOM: at the measured 79 skips the ceiling has ONE skip to spare.
-    # The next change that adds an sdist-only skip reddens this, and the answer
-    # then is to ask why the tarball stopped answering its own questions, not
-    # to raise max_ceiling_share.
+    # HEADROOM: MAX_SDIST_SKIPS is 73 at the 1.7.4 post-close build, 7 below
+    # the 80 this allows. This bounds the CONSTANT, not the tarball: a change
+    # that adds an sdist-only skip leaves this green (the round-close build's
+    # "the next skip reddens this" was false, and the post-close build's new
+    # gate proved it). What reddens it is raising the constant past 80, and
+    # the answer then is to ask why the tarball stopped answering its own
+    # questions, not to raise max_ceiling_share.
     #
     #: Half the widest skip ceiling this package accepts -- the ceiling's
     #: share of the FLOOR band. When first derived (1,234 collected, ceiling
@@ -636,7 +680,18 @@ def test_max_sdist_skips_is_bounded_from_ABOVE_as_well(collected_count):
 #: blanket except hid it). It does not skip in the sdist either: it needs
 #: only the installed nmtc-calc and pyproject.toml, which the job copies out,
 #: and its ci.yml half is conditional on a checkout rather than a skip.
-CLAIMED_NEW_TEST_MODULES = 47
+#:
+#: 47 -> 48 at 1.7.4: tests/test_closed_state_surfaces.py, the round close's
+#: closed-state surface gate. In the sdist job it skips exactly one test
+#: (notebook 03; examples/ is pruned) -- measured, see MAX_SDIST_SKIPS.
+#: 48 -> 49 in the same release's fix round 1: tests/test_reportlab_python39_
+#: cap.py. It skips nothing in the sdist job (pyproject.toml is copied out
+#: and the metadata check reads the installed dist) -- measured.
+#: 49 -> 50 at the 1.7.4 post-close build: tests/test_citation_matches_
+#: changelog.py. It skips nothing in the sdist job either: the job copies
+#: CHANGELOG.md and CITATION.cff out of the tarball since that build, and
+#: fails the step if either is missing -- measured there, 1 passed.
+CLAIMED_NEW_TEST_MODULES = 50
 
 
 def test_the_module_count_in_this_comment_matches_the_tree():
@@ -658,7 +713,12 @@ def test_the_module_count_in_this_comment_matches_the_tree():
     committed work would pass on exactly the tree a developer is about to
     commit.
     """
-    if not os.path.isdir(os.path.join(_REPO_ROOT, ".git")):
+    # EXISTS, NOT ISDIR (1.7.4, build edit-check EN3). In a `git worktree`
+    # `.git` is a FILE pointing at the main repository's git dir, so isdir()
+    # made these history gates skip silently in every worktree -- the
+    # round-close methodology's stand-in head measured "green" with two of
+    # them off. A worktree is a checkout and can answer the question.
+    if not os.path.exists(os.path.join(_REPO_ROOT, ".git")):
         pytest.skip("not a checkout (this is an unpacked sdist)")
 
     def _git(*args) -> str:

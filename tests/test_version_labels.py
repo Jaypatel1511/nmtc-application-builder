@@ -65,6 +65,12 @@ _VERSION_RE = re.compile(r"(?<![\w.])(1\.\d+\.\d+)(?![\w.])")
 _NOT_OUR_RELEASES = {
     "1.6.1":  "mkdocs, whose METADATA declares markdown>=3.3.6",
     "1.36.0": "streamlit floor",
+    "1.66.0": (
+        "the Streamlit release (2026-10-14, PR #17280) whose AppTest added a "
+        "typed Html element and an at.html accessor, replacing the "
+        "UnknownElement that tests/streamlit_render.py::html_bodies matched "
+        "by class name -- which made the st.html scan return [] silently"
+    ),
     "1.28.0": (
         "the Streamlit FLOOR in streamlit_app/requirements.txt, named by "
         "1.5.3 T3's ruling on why that floor is the exposure the equality pin "
@@ -116,15 +122,16 @@ _NAMED_ONLY_AS_HISTORY = {
 def _changelog_versions() -> set:
     """Every version with a real ``## [x.y.z]`` heading in CHANGELOG.md.
 
-    CHANGELOG.md is shipped in the sdist but is NOT copied into the directory
-    the release job runs the suite from, so this must skip there rather than
-    error. A gate that raises FileNotFoundError in one environment is a gate
+    CHANGELOG.md is shipped in the sdist, and the release job copies it into
+    the directory it runs the suite from. A run directory without it must skip
+    rather than error. A gate that raises FileNotFoundError in one
+    environment is a gate
     that environment does not have.
     """
     changelog = os.path.join(_REPO_ROOT, "CHANGELOG.md")
     if not os.path.isfile(changelog):
         pytest.skip(
-            "CHANGELOG.md does not sit beside tests/ (unpacked sdist). This "
+            "CHANGELOG.md does not sit beside tests/. This "
             "gate compares source labels against the release history."
         )
     with open(changelog, encoding="utf-8") as fh:
@@ -159,7 +166,7 @@ def _scanned_files() -> list:
 
 def test_the_scan_reaches_the_tree():
     """Fail closed: no files or no versions means the walk broke."""
-    _changelog_versions()   # skips here in an unpacked sdist
+    _changelog_versions()   # skips where CHANGELOG.md is absent
     files = _scanned_files()
     assert len(files) > 50, f"only {len(files)} files walked"
     hits = sum(len(_VERSION_RE.findall(open(f, encoding="utf-8").read())) for f in files)

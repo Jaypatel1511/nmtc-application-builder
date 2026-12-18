@@ -56,8 +56,8 @@ REPLAY_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 #: geographic split to be interesting.
 #:
 #: RESOLVED THROUGH THE INSTALLED PACKAGE, not through the repo root. The sdist
-#: test job copies ONLY tests/, streamlit_app/, README.md and pyproject.toml
-#: out of the tarball into a directory with no nmtcapp/ in it, and imports the
+#: test job copies tests/, streamlit_app/ and a few top-level files out of the
+#: tarball into a directory with no nmtcapp/ in it, and imports the
 #: package from site-packages — so a path built from
 #: ``dirname(dirname(__file__))`` points at a template that is not there.
 #: Measured: `analyze` printed "ERROR: Pipeline CSV not found" and all three

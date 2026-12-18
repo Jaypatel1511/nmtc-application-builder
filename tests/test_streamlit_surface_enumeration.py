@@ -444,3 +444,8 @@ def test_st_html_is_counted_and_its_body_is_read():
     assert not at.exception
     bodies = [t for k, t in texts(at) if k == "html"]
     assert bodies == ["<p>the winner median is 82%</p>", "<p>second body</p>"], bodies
+    # streamlit 1.66.0 added a typed at.html (PR #17280); before it, st.html
+    # was an UnknownElement. Both must be read -- and where the accessor
+    # exists, it must see the same two the walk saw.
+    if hasattr(at, "html"):
+        assert [e.value for e in at.html] == bodies

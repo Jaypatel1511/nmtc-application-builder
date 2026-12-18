@@ -104,7 +104,13 @@ def _flat(text: str) -> str:
 
 def test_the_recommendations_summary_states_which_round_it_scores():
     """The surface cites a closed round thirteen times and never says so."""
-    summary = _flat(_app().recommendations().summary())
+    day = rp._eastern_today()
+    real = rp._eastern_today
+    rp._eastern_today = lambda: day
+    try:
+        summary = _flat(_app().recommendations().summary())
+    finally:
+        rp._eastern_today = real
 
     assert rp.CITED_ROUND in summary, "precondition: the surface cites the round"
     assert rp.CITED_ROUND_STATUS in summary, (
@@ -129,7 +135,7 @@ def test_the_recommendations_summary_states_which_round_it_scores():
     # 0 alone by a documented decision (RecommendationEngine.summary); the
     # phrases below are paragraph 0's, which the test after this one requires
     # the surface to carry verbatim, so they cannot drift from the note.
-    proxy = rp.round_provenance_paragraphs()[0]
+    proxy = rp.round_provenance_paragraphs(today=day)[0]
     for phrase, why in (
         (f"STILL ENCODES THE {rp.CITED_ROUND} INSTRUMENT",
          f"that what it scores against is the {rp.CITED_ROUND} instrument"),
@@ -151,8 +157,16 @@ def test_the_recommendations_summary_states_which_round_it_scores():
 
 def test_the_round_note_on_the_recommendations_surface_is_not_retyped():
     """One source of truth, same as the other four formats."""
-    summary = _app().recommendations().summary()
-    first = rp.round_provenance_paragraphs()[0]
+    # ONE EASTERN DATE for the render and the comparison (v2.1 RL1): P0 is
+    # dated, so two clock reads either side of ET midnight would disagree.
+    day = rp._eastern_today()
+    real = rp._eastern_today
+    rp._eastern_today = lambda: day
+    try:
+        summary = _app().recommendations().summary()
+    finally:
+        rp._eastern_today = real
+    first = rp.round_provenance_paragraphs(today=day)[0]
     assert _flat(first) in _flat(summary), (
         "the round note on the recommendations surface is not "
         "round_provenance_paragraphs()[0] verbatim. A second copy of this text "

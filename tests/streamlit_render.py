@@ -106,26 +106,50 @@ def texts(at) -> list:
 
 
 def html_bodies(at) -> list:
-    """Bodies of every ``st.html`` element (fix round 2). AppTest has no
-    ``at.html`` accessor -- on streamlit 1.50 and 1.64 alike it reports the
-    element as an ``UnknownElement`` of type "html" whose proto carries the
-    body -- so it is read off the element tree. No page uses st.html today;
-    this is so the first one that does is scanned rather than invisible."""
+    """Bodies of every ``st.html`` element (fix round 2). No page uses
+    st.html today; this is so the first one that does is scanned rather than
+    invisible.
+
+    The node is selected by what it IS -- element type "html" carrying an
+    ``Html`` proto -- never by the AppTest wrapper class, because the wrapper
+    changed under us: streamlit <= 1.65 reports st.html as an
+    ``UnknownElement`` (no ``at.html`` accessor), while 1.66.0 (PR #17280)
+    added a typed ``Html`` element and ``at.html``. The proto and its
+    ``body`` field are identical on both sides. Matching on the class name
+    made this return ``[]`` on 1.66 -- silently, for every page.
+
+    Where ``at.html`` exists, the walk must agree with it; a disagreement is
+    raised rather than resolved, so the next wrapper change fails here
+    instead of blinding the scan."""
     bodies = []
+    seen = 0
 
     def walk(node):
+        nonlocal seen
         children = getattr(node, "children", None)
         if not isinstance(children, dict):
             return
         for child in children.values():
-            if (type(child).__name__ == "UnknownElement"
-                    and getattr(child, "type", None) == "html"):
-                body = getattr(child.proto, "body", "")
+            proto = getattr(child, "proto", None)
+            if (getattr(child, "type", None) == "html"
+                    and getattr(getattr(proto, "DESCRIPTOR", None),
+                                "name", None) == "Html"):
+                seen += 1
+                body = proto.body
                 if isinstance(body, str) and body.strip():
                     bodies.append(body)
             walk(child)
 
     walk(at._tree)
+    accessor = getattr(type(at), "html", None)
+    if accessor is not None:
+        typed = len(at.html)
+        if typed != seen:
+            raise AssertionError(
+                f"html_bodies walked {seen} st.html element(s) but AppTest's "
+                f"at.html reports {typed}; the element tree changed shape -- "
+                f"fix the walk before trusting the scan"
+            )
     return bodies
 
 
@@ -151,8 +175,35 @@ def _run(relpath: str, carried=None):
 
 
 @functools.lru_cache(maxsize=1)
+def render_day():
+    """THE ONE EASTERN DATE every cached AppTest render and every assertion
+    on it share (1.7.4; methodology v1 audit N6).
+
+    Since 1.7.4 paragraph 0 is dated "As of <ET date> (Eastern)", so a page
+    rendered into the cache at 23:59:59 ET and compared at 00:00:01 would
+    disagree by the date alone. Measured on the methodology prototype with
+    the clock started 2 s before ET midnight: without this, 1 failed / 15
+    passed in 2 of 2 runs; with it, 16 passed in 2 of 2.
+    """
+    from nmtcapp.renderers import _round_provenance as rp
+    return rp._eastern_today()
+
+
+@functools.lru_cache(maxsize=1)
 def rendered_pages() -> dict:
-    """``{relpath: {"cold": AppTest, "driven": AppTest}}`` for every page."""
+    """``{relpath: {"cold": AppTest, "driven": AppTest}}`` for every page,
+    rendered with the Eastern date pinned to ``render_day()``."""
+    from nmtcapp.renderers import _round_provenance as rp
+    day = render_day()
+    real = rp._eastern_today
+    rp._eastern_today = lambda: day
+    try:
+        return _rendered_pages()
+    finally:
+        rp._eastern_today = real
+
+
+def _rendered_pages() -> dict:
     from tests.test_streamlit_surface_enumeration import page_files
 
     pages = page_files()

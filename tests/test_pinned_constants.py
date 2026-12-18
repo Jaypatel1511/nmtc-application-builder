@@ -2079,7 +2079,12 @@ def test_the_changelogs_rendered_baseline_delta_matches_the_tree():
     files it says moved; this re-runs ``git diff --numstat`` between them and
     fails on either the counts or the set.
     """
-    if not os.path.isdir(os.path.join(_repo_root(), ".git")):
+    # EXISTS, NOT ISDIR (1.7.4, build edit-check EN3). In a `git worktree`
+    # `.git` is a FILE pointing at the main repository's git dir, so isdir()
+    # made these history gates skip silently in every worktree -- the
+    # round-close methodology's stand-in head measured "green" with two of
+    # them off. A worktree is a checkout and can answer the question.
+    if not os.path.exists(os.path.join(_repo_root(), ".git")):
         pytest.skip("not a git checkout — this claim is about the repository")
 
     text = open(os.path.join(_repo_root(), "CHANGELOG.md"), encoding="utf-8").read()
@@ -2183,7 +2188,12 @@ def test_the_changelogs_baseline_class_table_adds_up():
     rule in the CHANGELOG itself, which is a change to how release notes are
     written and is not a patch-release change.
     """
-    if not os.path.isdir(os.path.join(_repo_root(), ".git")):
+    # EXISTS, NOT ISDIR (1.7.4, build edit-check EN3). In a `git worktree`
+    # `.git` is a FILE pointing at the main repository's git dir, so isdir()
+    # made these history gates skip silently in every worktree -- the
+    # round-close methodology's stand-in head measured "green" with two of
+    # them off. A worktree is a checkout and can answer the question.
+    if not os.path.exists(os.path.join(_repo_root(), ".git")):
         pytest.skip("not a git checkout — this claim is about the repository")
 
     text = open(os.path.join(_repo_root(), "CHANGELOG.md"), encoding="utf-8").read()

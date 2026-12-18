@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nmtc-application-builder"
-version = "1.7.3"
+version = "1.7.4"
 description = "Flagship NMTC application intelligence platform — pipeline analysis, eligibility validation, readiness scoring, and visualization for CDEs"
 readme = "README.md"
 license = { text = "MIT" }
@@ -105,6 +105,24 @@ dependencies = [
 [project.scripts]
 nmtcapp = "nmtcapp.cli:main"
 
+# REPORTLAB ON PYTHON 3.9: A MARKER-SCOPED CAP, NOT THE RENDERER-BOUNDS
+# DECISION (1.7.4, 2026-10-24). reportlab 5.1.0 (uploaded 2026-10-22)
+# DECLARES Requires-Python ">=3.9,<4" but its __init__ raises ImportError
+# "reportlab requires 3.10+" on 3.9. pip therefore resolves 5.1.0 for a 3.9
+# user, pdf_builder's import guard sets _REPORTLAB_AVAILABLE = False, and
+# Application.generate() skips the PDF with "reportlab is not installed" --
+# measured on the published 1.7.3 (CHANGELOG 1.7.4, Fixed). So every extra
+# that lists reportlab carries TWO lines: the unchanged floor for 3.10+, and
+# "<5.1" for 3.9 only, where 5.0.1 is the newest release that imports.
+#
+# THIS IS NOT THE DEFERRED SIX-DEPENDENCY ROUND (see the pypdf comment in
+# [dev]): it bounds no Python on which reportlab's own support claim is
+# true. An upstream package declares support it does not have, and the cap
+# is scoped to exactly the interpreter it breaks, so no 3.10+ user can meet
+# a resolution conflict from it. tests/test_reportlab_python39_cap.py
+# holds the cap on every reportlab requirement, in pyproject.toml and in the
+# built wheel's METADATA. Drop it when this package's Python floor reaches
+# 3.10.
 [project.optional-dependencies]
 word = [
     "python-docx>=1.1.0",
@@ -113,7 +131,8 @@ excel = [
     "openpyxl>=3.0.9",
 ]
 pdf = [
-    "reportlab>=4.0.0",
+    "reportlab>=4.0.0; python_version >= '3.10'",
+    "reportlab>=4.0.0,<5.1; python_version < '3.10'",
 ]
 viz = [
     "matplotlib>=3.7",
@@ -121,7 +140,8 @@ viz = [
 output = [
     "python-docx>=1.1.0",
     "openpyxl>=3.0.9",
-    "reportlab>=4.0.0",
+    "reportlab>=4.0.0; python_version >= '3.10'",
+    "reportlab>=4.0.0,<5.1; python_version < '3.10'",
 ]
 # THE DOCS TOOLCHAIN, PINNED. `pip install -e ".[docs]"` emitted
 #   WARNING: nmtc-application-builder 1.2.0 does not provide the extra 'docs'
@@ -146,7 +166,8 @@ docs = [
     "mkdocs-material>=9.0",
     "python-docx>=1.1.0",
     "openpyxl>=3.0.9",
-    "reportlab>=4.0.0",
+    "reportlab>=4.0.0; python_version >= '3.10'",
+    "reportlab>=4.0.0,<5.1; python_version < '3.10'",
     "matplotlib>=3.7",
 ]
 dev = [
@@ -155,7 +176,8 @@ dev = [
     "jupyter>=1.0",
     "python-docx>=1.1.0",
     "openpyxl>=3.0.9",
-    "reportlab>=4.0.0",
+    "reportlab>=4.0.0; python_version >= '3.10'",
+    "reportlab>=4.0.0,<5.1; python_version < '3.10'",
     "matplotlib>=3.7",
     # PYPDF IS BOUNDED AT A PATCH RELEASE, NOT AT A MAJOR, AND THE NUMBER WAS
     # BISECTED RATHER THAN GUESSED (1.5.5 B7).
